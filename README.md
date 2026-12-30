@@ -1,9 +1,28 @@
 # Coding Theory and the McEliece Cryptosystem (2023.02)
 
+Master's project in Applied Algebra at Université Paris-Saclay, presented in February 2023.
+
+**Authors:** Yijie Zheng, Marie Dégot, Belmehdi Sana
+**Supervisor:** Michaël Quisquater — course *Algorithmique et programmation C*
+
 ## Abstract
 
-This project explores the mathematical foundations of the McEliece cryptosystem and its role in code-based post-quantum cryptography. It examines the relationship between linear algebra, finite fields, error-correcting codes, and public-key cryptography.
+The McEliece cryptosystem is a public-key encryption scheme invented by R. J. McEliece in 1978. It relies on a hard problem from coding theory. Shortly after its appearance, many attacks against it were devised, notably Jacques Stern's attack, which is based on an information set decoding algorithm. This project studies the McEliece cryptosystem and Stern's attack: first the functioning of the cryptosystem, then Stern's attack, and finally the implementation and tests.
 
-Through a review of the academic literature, the project investigates the mathematical principles underlying code-based cryptographic constructions and discusses their significance in the development of post-quantum cryptography.
+## Contents of the report
 
-The project was conducted as part of the Master's programme in Applied Algebra at Université Paris-Saclay and presented in February 2023.
+1. **Preliminaries** — error-correcting codes, Hamming distance and weight, linear and systematic codes, Goppa codes and binary Goppa codes, parity-check matrices, a worked construction of a Goppa code, and Rabin's irreducibility test.
+2. **The McEliece Cryptosystem** — key generation, encryption and decryption algorithms, and a complete worked example with a Hamming (7,4) code.
+3. **Stern's Attack** — syndrome decoding, information set decoding, Stern's algorithm, its correctness propositions and complexity analysis.
+4. **Study of the Code** — C implementation of the cryptosystem (finite fields $\mathbb{F}_{2^m}$ via log/exp tables, Goppa polynomials, matrices, key generation, encryption) and of Stern's attack.
+5. **Tests** — encryption tests for parameters $(n,m,t) = (50,6,8)$, $(150,8,10)$, $(300,10,20)$ and $(400,12,22)$, with key-generation and encryption timings, and cryptanalysis results.
+6. **Conclusion** — parameter sizes for security (complexity $\approx 2^{100}$ for a Goppa code of length 2048, dimension 1608, minimum distance 81), speed compared with RSA, and the key-size drawback.
+
+## Reports
+
+- [`reports/McEliece-Cryptosystem-and-Sterns-Attack-EN-FR.pdf`](reports/McEliece-Cryptosystem-and-Sterns-Attack-EN-FR.pdf) — combined volume: English translation followed by the original French report (*Cryptosystème McEliece et attaque de Stern*, December 2022) as an appendix.
+- [`reports/McEliece-EN.tex`](reports/McEliece-EN.tex) — LaTeX source of the English translation, preserving all mathematical details of the original.
+
+## Keywords
+
+McEliece cryptosystem · Goppa codes · error-correcting codes · information set decoding · Stern's attack · code-based cryptography · post-quantum cryptography

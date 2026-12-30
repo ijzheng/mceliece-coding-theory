@@ -1,0 +1,1069 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{The McEliece Cryptosystem and Stern's Attack}
+\author{Yijie Zheng, Marie D\'egot, Belmehdi Sana}
+\date{December 2022\\[2mm]\small Master's project in Applied Algebra, Universit\'e Paris-Saclay\\English translation of the original French report}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The McEliece cryptosystem is a public-key encryption scheme invented by R.~J. McEliece in 1978. It relies on a hard problem from coding theory. Shortly after its appearance, many attacks against it were devised, notably Jacques Stern's attack, which is based on an information set decoding algorithm. The aim of this project is to understand the McEliece cryptosystem as well as Stern's attack. It is divided into several parts: first, we explain how the McEliece cryptosystem works; then we turn to Stern's attack; and finally we focus on the implementation and carry out tests.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Preliminaries}
+The McEliece encryption system is based on coding theory. This is why, before presenting McEliece encryption, it is essential to recall some notions from coding theory, to define what a code and an error-correcting code are, and then to present the Goppa codes that are used in McEliece encryption.
+
+\subsection{Error-correcting code theory}
+Suppose that Alice wants to transmit a message $m$ from a finite alphabet $A$ to Bob through a transmission channel. To do this, she must first encode her message; she will thus obtain a codeword $c$, and it is this codeword that she will transmit to Bob.
+
+\begin{definition}
+A \underline{code} of $A$ is a map $\phi : A \longrightarrow \{0,1\}^*$ (the set of binary words of arbitrary length).
+
+A \underline{codeword} is an element of $\phi(A)$.
+\end{definition}
+
+However, in most cases, transmission channels are not entirely reliable, that is to say, the transmitted data can be altered. It is in this context that we use error-correcting codes. Their principle is to add redundancy to the transmitted messages, so that this redundancy can make it possible to correct the errors (possibly introduced by the transmission channel) at the time of decoding.
+
+In our study, $A = \mathbb{F}_2$.
+
+\begin{definition}
+An \underline{error-correcting code} is a non-empty metric subspace of $A^n$.
+\end{definition}
+
+In the case of the McEliece cryptosystem, the error will not be due to the transmission channel but will be introduced deliberately at the time of encryption. Moreover, the error will satisfy a property: indeed, it will have a Hamming weight chosen at random, which will subsequently be part of the public key.
+
+\begin{definition}
+The \underline{Hamming distance} between two elements $x = (x_1,\ldots,x_n)$ and $y = (y_1,\ldots,y_n)$ of $\chi^n$ is defined by $d_H(x,y) = |\{x_i \neq y_i \mid i = 1,\ldots,n\}|$.
+\end{definition}
+
+\begin{definition}
+Let $x \in \chi^n$; the \underline{Hamming weight} of $x$ is defined by $\omega_H(x) = d_H(x,0)$.
+\end{definition}
+
+\begin{definition}
+The \underline{minimum distance} of a code $C$ is the integer $d(C) =$
+\[
+\min_{x \neq y,\, x,y \in C} d_H(x,y)
+\]
+\end{definition}
+
+Once Bob has received an encoded message that has been corrupted while passing through the transmission channel, in order to obtain the plaintext message, he will have to decode it using a decoding algorithm.
+
+\begin{definition}
+Let $C$ be a code of length $n$ over $A$ (i.e.\ the codewords of $C$ are of length $n$). A \underline{decoding algorithm} for $C$ is a procedure which associates to every element of $B^n$ a word of $C$, or which fails (symbol $\infty$).
+\[
+\begin{array}{rcl}
+\phi : B^n & \longrightarrow & C \cup \{\infty\} \\
+y & \longmapsto & \phi(y)
+\end{array}
+\]
+\end{definition}
+
+\begin{proposition}
+A code of minimum distance $d$ can correct $\lfloor \frac{d-1}{2} \rfloor$ errors.
+\end{proposition}
+
+\begin{proof}
+Let $C$ be an error-correcting code, $m$ a plaintext message, $x$ a codeword and $e$ the error introduced in the transmission channel such that $\omega_H(e) \leq \frac{d-1}{2}$. Alice encodes $m$ using $C$ and finds $x$, then sends it to Bob; Bob receives $v := x + e$. Let us show that decoding makes it possible to recover $x$ from $v$, and hence to decode. Let us show that $x$ is the word of $C$ closest (in the sense of the Hamming distance) to $v$: let $y \in C$ such that $y \neq x$.
+\[
+d_H(x,y) \leq d_H(x,v) + d_H(v,y)
+\]
+But $d_H(x,v) = \omega_H(e)$, so
+\[
+d_H(v,y) \geq d_H(x,y) - \omega_H(e) \geq d - \frac{d-1}{2} = \frac{d+1}{2} > d_H(x,v)
+\]
+.
+\end{proof}
+
+The Goppa codes used in the McEliece cryptosystem are error-correcting codes, as well as linear codes. Let us therefore define what linear codes are.
+
+\begin{definition}
+A \underline{linear code of length $n$ over $\mathbb{F}_q$} is a vector subspace of $\mathbb{F}_q^n$. We shall speak of an $[n,k]_q$ code if the code has dimension $k$, and of an $[n,k,d]_q$ code if moreover its minimum distance is $d$.
+\end{definition}
+
+A linear code $C[n,k]_q$ can be characterised in two ways.
+
+Firstly, by its \underline{generator matrix} $G$ of size $k \times n$ over $\mathbb{F}_q$:
+\[
+C = \{(u_1,\ldots,u_k)G \mid (u_1,\ldots,u_k) \in \mathbb{F}_q^k\}
+\]
+The rows of $G$ form a basis of $C$.
+
+Secondly, by its \underline{parity-check matrix} $H$ of size $(n-k) \times n$ over $\mathbb{F}_q$:
+\[
+C = \{(x_1,\ldots,x_n) \in \mathbb{F}_q^n \mid H(x_1,\ldots,x_n)^T = 0\}
+\]
+The rows of $H$ form a basis of the orthogonal of $C$.
+
+To generate the keys and to attack the McEliece cryptosystem, we shall see later that we will need to find the generator matrix of a code from its parity-check matrix and conversely. This is possible thanks to \underline{systematic forms}.
+
+\begin{definition}
+A linear code is said to be \underline{systematic} if its control matrix is of the form $[I_k \mid A]$, where $I_k$ is the identity matrix of size $k \times k$ and $A$ a matrix of size $k \times (n-k)$.
+\end{definition}
+
+This form is useful because it makes it possible to pass easily from the generator matrix of a code to its parity-check matrix. Indeed, let $L$ be a linear code with generator matrix $G = [I_k \mid A]$ of dimension $k \times n$; its parity-check matrix $H$ can then be written $[-A^T \mid I_{n-k}]$ (where $A^T$ denotes the transpose of the matrix $A$).
+
+Thus, we shall use this form of generator matrix at the time of key generation and of the attack, in order to pass easily from a generator matrix to a parity-check matrix and conversely.
+
+\subsection{Goppa codes (Goppa Code)}
+The McEliece cryptosystem is based on Goppa codes, which are a type of linear error-correcting code. We shall use their properties in order to encrypt and decrypt messages.
+
+We first consider the field $\mathbb{F}_{q^m}$, $m \in \mathbb{N}^*$ and $q$ a power of a prime number $p$. Let $n \leq q^m$, $\mathcal{L} := \{\alpha_1,\ldots,\alpha_n\} \subseteq \mathbb{F}_q^m$, $g(x) \in \mathbb{F}_q[x]$ a polynomial of degree $t$ such that $\forall i \in \{1,\ldots,n\}$, $g(\alpha_i) \neq 0$. We define the \underline{Goppa codes of length $n$} as follows:
+\[
+\Gamma(\mathcal{L},g) := \left\{(c_1,\ldots,c_n) \in \mathbb{F}_q^n \,\middle|\, \sum_{i=1}^{n} \frac{c_i}{x - \alpha_i} \equiv 0 \pmod{g(x)}\right\}
+\]
+
+We say that $g$ is the \underline{Goppa polynomial} of $\Gamma(\mathcal{L},g)$ and $\mathcal{L}$ is the \underline{support}; the elements of $\mathcal{L}$ are called the \underline{locators}.[5]
+
+Since Goppa codes are linear codes, we can therefore use the notation $[n,k,d]$ to represent them, where $n$ denotes the length, $k$ denotes the dimension and $d$ denotes the minimum Hamming distance. The length $n$ depends only on the cardinality of the subset $\mathcal{L}$.
+
+\begin{proposition}
+The dimension of this code $k \geq n - tm$ and its minimum distance $d \geq t + 1$.[5]
+\end{proposition}
+
+\subsection{Binary Goppa codes (Binary Goppa Codes)}
+When $q = 2$, $n = 2^m$, $g$ is a polynomial over $\mathbb{F}_q[x]$ of degree $t$. We then define \underline{the binary Goppa code}:
+\[
+\Gamma(\mathcal{L},g) := \left\{(c_1,\ldots,c_n) \in \mathbb{F}_2^n \,\middle|\, \sum_{i=1}^{n} \frac{c_i}{x - \alpha_i} \equiv 0 \pmod{g(x)}\right\}
+\]
+
+According to McEliece's article[1], if $g$ is an irreducible polynomial, then there exists a binary Goppa code of length $n = 2^m$, which is capable of correcting at most $t$ errors. In what follows, we consider \underline{the irreducible binary Goppa code} as the Goppa code.
+
+\subsection{Parity-check matrix}
+In coding theory, the parity-check matrix (otherwise called the control matrix) is a matrix for describing the linear relations that the components of a codeword must satisfy.
+
+The control matrix $\mathcal{H}$ of a Goppa code is such that $c.\mathcal{H}^T = 0$ for all vectors $c \in \mathbb{F}_{2^m}$ which satisfy the properties of a Goppa code.
+
+By definition, the parity-check matrix of a Goppa code is given by the following formula:
+\[
+\mathcal{H} =
+\underbrace{
+\begin{pmatrix}
+1 & 1 & \ldots & 1 \\
+\alpha_1 & \alpha_2 & \ldots & \alpha_n \\
+\vdots & \vdots & \ldots & \vdots \\
+\alpha_1^{t-1} & \alpha_2^{t-1} & \ldots & \alpha_n^{t-1}
+\end{pmatrix}
+}_{\text{Matrix } V,\ t \times n}
+\underbrace{
+\begin{pmatrix}
+\frac{1}{g(\alpha_1)} & 0 & \ldots & 0 \\
+0 & \frac{1}{g(\alpha_2)} & \ldots & 0 \\
+0 & 0 & \ddots & 0 \\
+0 & 0 & \ldots & \frac{1}{g(\alpha_n)}
+\end{pmatrix}
+}_{\text{Matrix } D,\ n \times n}
+\]
+\[
+=
+\underbrace{
+\begin{pmatrix}
+\frac{1}{g(\alpha_1)} & \frac{1}{g(\alpha_2)} & \ldots & \frac{1}{g(\alpha_n)} \\
+\frac{\alpha_1}{g(\alpha_1)} & \frac{\alpha_2}{g(\alpha_2)} & \ldots & \frac{\alpha_n}{g(\alpha_n)} \\
+\vdots & \vdots & \ldots & \vdots \\
+\frac{\alpha_1^{t-1}}{g(\alpha_1)} & \frac{\alpha_2^{t-1}}{g(\alpha_2)} & \ldots & \frac{\alpha_n^{t-1}}{g(\alpha_n)}
+\end{pmatrix}
+}_{\text{Matrix } \mathcal{H},\ t \times n}
+\]
+
+\subsection{Example of the construction of a Goppa code}
+We consider the field $\mathbb{F}_{2^3} \cong \mathbb{F}_2[x]/(x^3 + x + 1)$. Knowing that $x^3 + x + 1$ is the primitive polynomial of degree $3$.
+
+Let $\alpha$ be a root of $x^3 + x + 1 = 0$; we have $\alpha^7 = 1$, the order of $\alpha$ is $7$. Hence $\mathbb{F}_{2^3}$ is a cyclic group generated by $\alpha$, i.e.\ $<\alpha>$. We can therefore write all the elements of $\mathbb{F}_{2^3}$ as powers of $\alpha$, i.e.
+\[
+\mathbb{F}_{2^3} = \{0, 1, \alpha^2, \ldots, \alpha^6\}
+\]
+
+Now we begin to construct the Goppa code. Let us consider the Goppa polynomial $G(x) = x^2 + x + 1$, and let us set $z_1 = 0$ and $z_i = \alpha^{i-2}$ for $2 \leq i \leq 8$ as the locators of support $\mathcal{L}$.
+
+We have
+\[
+\begin{aligned}
+f_i(x) &= -\frac{g(x) - g(x_i)}{x - z_i} g(z_i)^{-1} \\
+&= -\frac{1}{g(z_i)}(x + z_i + 1)
+\end{aligned}
+\]
+
+The parity-check matrix
+\[
+\mathcal{H} =
+\begin{pmatrix}
+\frac{1}{G(0)} & \frac{1}{G(1)} & \cdots & \frac{1}{G(\alpha^6)} \\
+\frac{0}{G(0)} & \frac{1}{G(1)} & \cdots & \frac{\alpha^6}{G(\alpha^6)}
+\end{pmatrix}
+\]
+
+We now construct the calculation table using the fact that $\alpha^3 = \alpha + 1$.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+$x$ & $x$ & $x$ & $(1,\alpha,\alpha^2)$ & $G(x)$ & $G(x)^{-1}$ & $z_i.G(z_i)^{-1}$ \\
+\hline
+$z_1$ & $0$ & $0$ & $(0,0,0)$ & $1$ & $1$ & $0$ \\
+\hline
+$z_2$ & $1$ & $1$ & $(1,0,0)$ & $1$ & $1$ & $1$ \\
+\hline
+$z_3$ & $\alpha$ & $\alpha$ & $(0,1,0)$ & $\alpha^2 + \alpha + 1$ & $\alpha^2$ & $\alpha + 1$ \\
+\hline
+$z_4$ & $\alpha^2$ & $\alpha^2$ & $(0,0,1)$ & $\alpha + 1$ & $\alpha^2 + \alpha$ & $\alpha^2 + 1$ \\
+\hline
+$z_5$ & $\alpha^3$ & $\alpha + 1$ & $(1,1,0)$ & $\alpha^2 + \alpha + 1$ & $\alpha^2$ & $\alpha^2 + \alpha + 1$ \\
+\hline
+$z_6$ & $\alpha^4$ & $\alpha^2 + \alpha$ & $(0,1,1)$ & $\alpha^2 + 1$ & $\alpha$ & $\alpha^2 + \alpha + 1$ \\
+\hline
+$z_7$ & $\alpha^5$ & $\alpha^2 + \alpha + 1$ & $(1,1,1)$ & $\alpha^2 + 1$ & $\alpha$ & $\alpha^2 + 1$ \\
+\hline
+$z_8$ & $\alpha^6$ & $\alpha^2 + 1$ & $(1,0,1)$ & $\alpha + 1$ & $\alpha^2 + \alpha$ & $\alpha + 1$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Thanks to this table, we can obtain the parity-check matrix whose elements belong to the field: $\mathcal{H}'$. Its size is $2 \times 8$:
+\[
+\mathcal{H}' =
+\begin{pmatrix}
+1 & 1 & \alpha^2 & \alpha^2 + \alpha & \alpha^2 & \alpha & \alpha & \alpha^2 + \alpha \\
+0 & 1 & \alpha + 1 & \alpha^2 + 1 & \alpha^2 + \alpha + 1 & \alpha^2 + \alpha + 1 & \alpha^2 + 1 & \alpha + 1
+\end{pmatrix}
+\]
+
+We recover the parity-check matrix $\mathcal{H}$ of size $6 \times 8$:
+\[
+\mathcal{H} =
+\begin{pmatrix}
+1 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 1 & 1 & 1 \\
+0 & 0 & 1 & 1 & 1 & 0 & 0 & 1 \\
+0 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+0 & 0 & 1 & 0 & 1 & 1 & 0 & 1 \\
+0 & 0 & 0 & 1 & 1 & 1 & 1 & 0
+\end{pmatrix}
+\]
+
+Next, it remains to find the Goppa code. By the definition of the parity-check matrix, let $G$ be the matrix whose rows are Goppa codes; we shall have $G\mathcal{H}^T = 0$. We solve this system by Gaussian elimination and we have
+\[
+G =
+\begin{pmatrix}
+1 & 1 & 1 & 1 & 0 & 1 & 0 & 0 \\
+1 & 1 & 0 & 0 & 1 & 0 & 1 & 1
+\end{pmatrix}
+\]
+
+Since the size of this matrix is $2 \times 8$, we conclude from this that the dimension of $\Gamma(\mathcal{L},g)$ is $2$. This Goppa code is a linear $[8,2,5]$ code, that is to say $n = 8$, $k = 2$, and $d = 5$. Since $m = 3$, we indeed have $n = 2^3 = 8$, $t = deg(G) = 2$, which verifies proposition 2: $k = 2 \geq n - mt = 8 - 3 \times 2 = 2$ and $d = 5 \geq t + 1 = 3$.
+
+\subsection{Constructing a Goppa code}
+According to the preceding sections, to construct a set of binary Goppa codes, we consider the field defined by $\mathbb{F}_2[X]/(p(X))$, where $p$ is a primitive polynomial of degree $m$; we thus have $\mathbb{F}_2[X]/(p(X)) \cong \mathbb{F}_q$, with $q = 2^m$. Since $p$ is irreducible, let $x$ be a root of $p$; we can say that $\mathbb{F}_2[X]/(p(X))$ is generated by $x$, so all the elements of $\mathbb{F}_2[X]/(p(X))$ can be written in the basis $(1, x, x^2, \ldots, x^{m-1})$.
+
+Next, it remains to construct the set of locators $\mathcal{L}$ and the irreducible Goppa polynomial $g$. For the locators, we choose at random $n$ elements in the field $\mathbb{F}_2[X]/(p(X))$ in order to have dimension $n$ for the Goppa code. Each element can be written in the form $\lambda_0 \cdot 2^0 + \lambda_1 \cdot 2^1 + \cdots + \lambda_{m-1} \cdot 2^{m-1}$, with $\lambda_i \in \mathbb{F}_q$. For the Goppa polynomial $g$, since we have specified that it is an irreducible polynomial, we indeed have that $g$ has no root in $\mathbb{F}_q$, so $g$ does not vanish at any locator; this condition is verified immediately. Now, we must consider the irreducibility of $g$. To do this, we shall use the \textit{Rabin test} by applying the following theorem:
+
+\begin{theorem}
+Let $K$ be a finite field of cardinality $q$ and $n$ a non-zero natural integer. The set of irreducible divisors of the polynomial $X^{q^n} - X \in K[X]$ is formed of the irreducible polynomials of $K[X]$ of degree dividing $n$. More precisely, we have the equality
+\[
+X^{q^n} - X = \prod F
+\]
+where $F$ ranges over the set of monic irreducible polynomials of $K[X]$ of degree dividing $n$.
+\end{theorem}
+
+We can use this theorem to establish the irreducibility criterion:
+
+\textbf{Corollary.} \textit{Let $f(X)$ be a polynomial with coefficients in $\mathbb{F}_q$, $deg\, f(x) = n$; $f(X)$ is irreducible if and only if:}
+\begin{itemize}
+\item $F(X) \mid X^{q^n} - X$
+\item $pgcd(X^{q^r} - X, f(X)) = 1$ \textit{for $r = n/d$, $d$ a prime divisor of $n$.}
+\end{itemize}
+
+According to the Rabin test (algo 1), we can therefore generate a Goppa polynomial, of degree $t$.
+
+Next, for the set of locators $\mathcal{L} := \{\alpha_1,\ldots,\alpha_n\}$, it remains to calculate the inverse of $g(a_i)$ for each $i$ and the powers of $a_i$. Afterwards, by the definitions of Goppa Code, we can therefore calculate the parity-check matrix and recover the generator matrix (we shall describe the passage from parity-check matrix to generator matrix in paragraph 2.1, algo 2). We find the generator matrix $G$; the Goppa code is made up of the $k$ rows of the matrix $G$.
+
+Thus we have constructed the generator matrix for the Goppa code $[n,k,t]$. This matrix is the secret key for McEliece encryption.
+
+\paragraph{Algorithm 1: Rabin test for testing the irreducibility of a polynomial}
+\begin{quote}
+\textbf{Data:} Goppa polynomial $g \in \mathbb{F}_q$, $deg$ $d$ of $g$, and the prime factors of $d$: $p_1, p_2, \ldots, p_k$.\\
+\textbf{Result:} ``$f$ is reducible'' or ``$f$ is irreducible''\\
+\textbf{for} $j = 1$ \textbf{to} $k$ \textbf{do}\\
+\hspace*{2em} $n_j = n/p_j$;\\
+\textbf{end}\\
+\textbf{for} $i := 1$ \textbf{to} $k$ \textbf{do}\\
+\hspace*{2em} $g := pgcd(f, x^{q^{n_i}} - x) \bmod f$;\\
+\hspace*{2em} \textbf{if} $g \neq 1$ \textbf{then}\\
+\hspace*{4em} $f$ is reducible;\\
+\hspace*{4em} break;\\
+\hspace*{2em} \textbf{end}\\
+\textbf{end}\\
+$g := x^{q^n} - x \bmod f$;\\
+\textbf{if} $g = 0$ \textbf{then}\\
+\hspace*{2em} $f$ is irreducible'';\\
+\textbf{end}\\
+\textbf{else}\\
+\hspace*{2em} $f$ is reducible;\\
+\textbf{end}
+\end{quote}
+\section{The McEliece Cryptosystem}
+
+The McEliece cryptosystem is an asymmetric encryption scheme. That is, the sender and the recipient keep the same public key (exchanged by a protocol such as, for example, Diffie--Hellman), the sender encrypts the message with the public key and the recipient decrypts the message with his secret key. It therefore consists of $3$ algorithms, which we shall detail in what follows: key generation, the encryption algorithm and the decryption algorithm.
+
+\subsection{Key generation}
+
+The purpose of this algorithm is to produce a public key and a secret key from a linear code, here a Goppa code.
+
+Suppose that Alice wants to send a message in $k$-bit blocks to Bob. Bob must first publish his public key, which is based on his secret key. Then Alice will use this public key to encrypt the message. Alice sends this ciphertext to Bob, and Bob decrypts it using his secret key to obtain the message.
+
+First of all, Bob randomly generates an $(n,k)$-linear code, denoted $C$, which is capable of correcting $t$ errors. That is, $C$ is a Goppa code of degree $t$, constructed from a Goppa polynomial of degree $t$ and the $n$ locators. By the preceding sections, using this code $C$, Bob generates a generator matrix $G$ as the secret key of the encryption.
+
+Next, Bob randomly chooses a binary matrix of size $k \times k$, denoted $S$, and a permutation matrix of size $n \times n$, denoted $P$. $S$ must be invertible, and $P$ must be a permutation matrix (i.e.\ $P$ has one and only one $1$ per row, one and only one $1$ per column, and the other coefficients are $0$).
+
+Bob computes $\tilde{G} = S \times G \times P$, a matrix of size $k \times n$, which is the public key.
+
+We therefore have the public key $(\tilde{G}, t)$ and the secret key $(S, G, P)$. Alice keeps the public key $\tilde{G}$ to encrypt the message and Bob keeps the secret key $(S, G, P)$ to decrypt it.
+
+\medskip
+\noindent\textbf{ALGORITHM 2: Key generation}
+
+\noindent\textbf{Input:} Goppa polynomial $d$ of degree $t$, $n$ locators.
+
+\noindent\textbf{Output:} public key $(\tilde{G}, t)$, secret key $(S, G, P)$
+\begin{enumerate}
+\item Construct the matrices $Y$ and $Z$ as defined in part 1.4;
+\item Compute the parity-check matrix $H' \leftarrow YZ$;
+\item Represent the elements of $H'$ in the basis $(1, \alpha, \alpha^2, \ldots)$ by binary expansion and recover $H$;
+\item Perform Gaussian elimination on $H$ so as to obtain the form $H'' = [A \mid Id]$;
+\item Find the generator matrix of $G$ by $G \rightarrow [Id \mid A^T]$;
+\item Randomly generate an invertible binary matrix $S$ of size $k \times k$;
+\item Randomly generate a permutation matrix $P$ of size $n \times n$;
+\item $\tilde{G} \leftarrow S.G.P$;
+\end{enumerate}
+\noindent RETURN $(\tilde{G}, t)$, $(S, G, P)$;
+
+\subsection{Encryption algorithm}
+
+The purpose of McEliece encryption is to multiply the message by the secret key, then to add a random error of Hamming weight $t$ to this product in order to obtain the ciphertext.
+
+If Alice wants to send the message $x$ to Bob ($x$ is therefore of length $k$), she encrypts it by first computing the codeword $c$, where $c = x \times \tilde{G}$. Since $\tilde{G}$ is of size $k \times n$, $c$ is therefore of size $n \times 1$. Next, she adds errors to $c$. To do this, she generates an error $e$ of length $n$ and of Hamming weight $t$ (i.e.\ $e$ contains $t$ $1$'s and $(n-t)$ $0$'s). Finally, she computes $y = c + e$, where $y$ is the encrypted message.
+
+We therefore have $y = x \times \tilde{G} + e$.
+
+Here is the algorithm which thus makes it possible to encrypt a message by McEliece:
+
+\medskip
+\noindent\textbf{ALGORITHM 3: McEliece encryption}
+
+\noindent\textbf{Input:} public key $(\tilde{G}, t)$, message $x \in \mathbb{F}_2^k$ to be encrypted and $e \in \mathbb{F}_2^n$ a random error of Hamming weight $t$;
+
+\noindent\textbf{Output:} $y \in \mathbb{F}_2^n :=$ ciphertext of $x$
+
+\noindent\textbf{begin}
+\begin{itemize}
+\item $c \leftarrow x \cdot \tilde{G}$;
+\item $y \leftarrow c \oplus e$;
+\end{itemize}
+\noindent\textbf{end}
+
+\noindent\textbf{return} $y$;
+
+\subsection{Decryption algorithm}
+
+The purpose of decryption is to recover the plaintext $x$ from the ciphertext $y$. The idea is to compute $yP^{-1}$ and then to correct the error. For this, one can use Patterson's algorithm. This algorithm was invented in 1975 by Nicholas Patterson. It makes it possible to decode binary Goppa codes efficiently.
+
+First of all, Bob computes $yP^{-1}$, where
+\begin{align*}
+yP^{-1} &= (x\tilde{G} + e)P^{-1} \\
+&= x\tilde{G}P^{-1} + eP^{-1} \\
+&= xSGPP^{-1} + eP^{-1} \\
+&= (xS)G + eP^{-1}
+\end{align*}
+
+By the property of the Goppa code, Bob can recover the part $eP^{-1}$ by Patterson's algorithm. Hence, the part $(xS)G$ is known. Then, setting $\tilde{x} = xS$, $\tilde{x}$ can be computed. Finally, Bob recovers $x$ by computing $\tilde{x}S^{-1}$.
+
+\medskip
+\noindent\textbf{ALGORITHM 4: McEliece decryption}
+
+\noindent\textbf{Input:} secret key $(S, G, P)$, ciphertext $y \in \mathbb{F}_2^n$;
+
+\noindent\textbf{Output:} $x \in \mathbb{F}_2^k :=$ plaintext of $y$
+
+\noindent\textbf{begin}
+\begin{itemize}
+\item invert the permutation matrix $P$;
+\item $\tilde{y} \leftarrow yP^{-1}$;
+\item recover $\tilde{x} := xS$ from $\tilde{y}$ (Patterson's algorithm);
+\item invert the matrix $S$;
+\item $x \leftarrow \tilde{x}S^{-1}$
+\end{itemize}
+\noindent\textbf{end}
+
+\noindent\textbf{return} $x$;
+
+\subsection{Example of a message encrypted by McEliece}
+
+In this part, we shall use the property of the \textit{Hamming-$(7,4)$ code} to give an example of McEliece encryption.
+
+\paragraph{Key generation}
+By definition, the Hamming-$(7,4)$ code allows the correction of one erroneous bit during transmission, so $t = 1$, $k = 4$, $n = 7$.
+
+The generator matrix $G$ is:
+\[
+G = \begin{pmatrix}
+1 & 0 & 0 & 0 & 1 & 1 & 0 \\
+0 & 1 & 0 & 0 & 1 & 0 & 1 \\
+0 & 0 & 1 & 0 & 0 & 1 & 1 \\
+0 & 0 & 0 & 1 & 1 & 1 & 1
+\end{pmatrix}
+\]
+.
+
+Next, we choose
+\[
+S = \begin{pmatrix}
+1 & 0 & 0 & 1 \\
+1 & 1 & 0 & 1 \\
+0 & 1 & 0 & 1 \\
+1 & 1 & 1 & 0
+\end{pmatrix}
+\]
+,
+\[
+P = \begin{pmatrix}
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 0 & 0
+\end{pmatrix}
+\]
+. Hence the secret key $\tilde{G}$ is obtained by the product $S \times G \times P$, and we have
+\[
+\tilde{G} = \begin{pmatrix}
+0 & 0 & 1 & 1 & 0 & 1 & 0 \\
+1 & 0 & 1 & 0 & 0 & 1 & 1 \\
+1 & 1 & 0 & 0 & 0 & 1 & 0 \\
+1 & 0 & 1 & 0 & 1 & 0 & 0
+\end{pmatrix}
+\]
+
+\paragraph{Encryption}
+Suppose that Alice wants to transmit the message $x = (1,0,1,1)$ to Bob. Let the error be $e = (0,1,0,0,0,0,0)$, which is an error of weight $1$, and is capable of being corrected by the Hamming-$(7,4)$ code.
+
+By computing $y = x\tilde{G} + e$, Alice obtains the ciphertext $y = (0,0,0,1,1,0,0)$, and transmits it to Bob.
+
+\paragraph{Decryption}
+We have $yP^{-1} = xSG + eP^{-1}$.
+
+First, Bob computes $y' = yP^{-1} = (0,0,1,0,0,0,1) = xSG + eP^{-1}$.
+
+$e$ is of weight $1$, that is to say there is one erroneous bit in $y'$. Using the parity-check matrix of $G$, denoted $H$, one can find the position of this erroneous bit, that is to say the part $eP^{-1}$.
+\[
+H = \begin{pmatrix}
+1 & 1 & 0 & 1 & 1 & 0 & 0 \\
+1 & 0 & 1 & 1 & 0 & 1 & 0 \\
+0 & 1 & 1 & 1 & 0 & 0 & 1
+\end{pmatrix}
+\]
+
+$H \times (y')^T = (0,1,0)$. Knowing that there is one and only one error in $y'$, one can modify each bit of $y'$ to see whether $H \times (y')^T = (0,0,0)$, and one finds that the $6$-th bit is erroneous. We therefore find $x' = (0,0,1,0,0,1,1) = xSG$.
+
+Setting $x'' = xS$, we solve the system $x''G = x'$, and we find $x'' = (0,0,1,0)$.
+
+Finally, by computing $x = x''S^{-1}$, we recover $x = (1,0,1,1)$, hence the message $x$.
+
+\begin{remark}
+Instead of using Patterson's algorithm, here we used the property of \textit{Hamming-$(7,4)$} and its parity-check matrix to find the part $eP^{-1}$ and correct this error, which allows us to decrypt.
+\end{remark}
+\section{Stern's Attack}
+
+\subsection{Syndrome Decoding}
+
+Syndrome decoding is a technique for decoding linear codes that is more
+efficient than exhaustive search. Let $C$ be a linear code with parameters
+$[n,k,d]$, parity-check matrix $H$ and generator matrix $G$. Suppose Alice
+wants to transmit a message $m$ to Bob. She encodes it with the code $C$, and
+thus transmits the codeword $c = G \cdot m$. Bob then receives
+$y = c \oplus e$, where $e$ is an error that occurred during the transmission
+of $c$. The \emph{syndrome} of the word $y$ is $s := H \cdot y$. The syndrome
+of a word depends only on the error. Indeed:
+$H \cdot y = H \cdot (c \oplus e) = H \cdot c \oplus H \cdot e
+= 0 \oplus H \cdot e = H \cdot e$ (since $c$ is a codeword). However, one can
+compute the syndrome of a word without knowing its error (by simply computing
+$s = H \cdot y$).
+
+Once the syndrome $s$ of $y$ has been computed, one looks for the error $e$
+such that $s = H \cdot e$.
+
+One can then recover the codeword $c$ by computing
+$y \oplus e = c \oplus e \oplus e = c$, and then recover $m$.
+
+The syndrome decoding problem rests on this search for the error $e$. This
+problem has been proved to be NP-complete. Several algorithms have been
+devised to solve this problem. In what follows, we shall study one of them,
+which is at the origin of an attack on the McEliece cryptosystem.
+
+\begin{remark}
+In the case of the McEliece cryptosystem, the error $e$ is not an error due to
+transmission, but is injected into the encryption algorithm, as we explained
+in Section~2.2. Moreover, in this case, the error must, in addition to being
+random, have a fixed Hamming weight.
+\end{remark}
+
+\subsection{Information Set Decoding}
+
+Algorithms of the \emph{information set decoding} type are algorithms that
+make it possible to solve the syndrome decoding problem. They are all based
+on the same principle: randomly choose an \emph{information set} of the code
+and hope that the solution lies in it, and if this is not the case, start
+again. These algorithms are therefore probabilistic algorithms. Let us thus
+define precisely what an \emph{information set} is:
+
+\begin{definition}
+Let $C \subset \mathbb{F}_q^n$ be a code of dimension $k$. A set
+$I = \{i_1, \dots, i_k\} \subset \{1, \dots, n\}$ of cardinality $k$ is an
+\emph{information set} for $C$ if $C_I = \mathbb{F}_q^k$, with
+$C_I := \{c_I, \, c \in C\}$ and $c_I := (c_{i_1}, \dots, c_{i_k})$.
+\end{definition}
+
+\subsection{Stern's Attack}
+
+The attack that we are going to present is an attack devised by Jacques
+Stern. It rests on the \emph{information set decoding} principle. It was
+presented by Jacques Stern himself in his article ``A method for finding
+codewords of small weight''.
+
+\paragraph{Description of the attack}
+
+Let $C$ be a code of length $n$ and dimension $k$, and let $H$ be its
+parity-check matrix. The goal of the algorithm is to find a codeword $x$ with
+a given Hamming weight $t$ such that $Hx = 0$. Let $p$ and $l$ be two
+positive numbers of small size (we shall need these two parameters in the
+algorithm; we shall discuss the values of $p$ and $l$ later). The algorithm
+consists of 5 steps:
+
+\begin{enumerate}
+\item[\underline{Step 1:}] Perform Gaussian pivoting on $H$ by repeating
+$(n-k)$ times: randomly choose a column of $H$ and a row of $H$. We denote by
+$m_i$ the index of the column and by $k_i$ that of the row (we shall need
+them in step~5). The entry belonging to the row and to the column will serve
+as the pivot, except if this entry is $0$, in which case we start this first
+step over again. We shall also restart the step if the chosen column or row
+has already been chosen before.
+
+\item[\underline{Step 2:}] We create 2 sets $X$ and $Y$. We randomly dispatch
+all the columns that have not yet been chosen in step~1 into these two sets,
+with probability $1/2$. Thus, $X$ and $Y$ do not necessarily have the same
+number of elements.
+
+\item[\underline{Step 3:}] We create a set $J$ of $l$ elements, with
+$J = \{j_1, \dots, j_l\}$ such that the $j_i$ have been chosen randomly in the
+set $\{1, \dots, (n-k)\}$.
+
+\item[\underline{Step 4:}] For every subset $A$ of $X$ containing $p$
+elements, we create a vector $\pi(A)$ of $l$ bits obtained by adding the
+columns of the matrix $(H_{j,m})_{j \in J,\, m \in A}$. We do the same thing
+for every subset $B$ of $Y$ containing $p$ elements. We thus obtain vectors
+$\pi(A)$ and $\pi(B)$.
+
+\item[\underline{Step 5:}] We list all the pairs of sets $(A, B)$ such that
+$\pi(A) = \pi(B)$. For these pairs $(A, B)$, we add all the vectors of the
+set $A \cup B$ and call $V$ the vector obtained. If the Hamming weight of $V$
+is exactly $t - 2p$, then we return the solution $x$ defined by: $x_m = 1$ iff
+($m \in A \cup B$ or $\exists i \le n-k$ such that $m = m_i$ and $V_{k_i} = 1$).
+If none of the vectors $V$ has the right weight, the attack has failed and we
+start again from step~1.
+\end{enumerate}
+
+\paragraph{Application to the McEliece cryptosystem}
+
+Suppose an attacker wants to attack the McEliece cryptosystem. He has a
+ciphertext $y$ as well as the public key $(\widetilde{G}, t)$. He knows that
+there exist a plaintext message $m$, a word $x$ of a code $C$ and a word $e$
+of Hamming weight $t$ such that $x = m\widetilde{G}$ and $y = x \oplus e$. He
+will proceed as follows: first, he will try to find $e$. To do this, he
+observes that $e = y \oplus x$, hence $e \in \{y\} + C$. He then constructs
+the code $\{y, 0\} + C$ (the $0$ in $\{y, 0\}$ is necessary because a code
+always contains the codeword $0\dots 0$). He can compute the parity-check
+matrix of the code $\{y, 0\} + C$, which we shall denote by $H'$, and since
+$e \in \{y, 0\} + C$, $H'e = 0$. This is where he uses Stern's algorithm to
+recover $e$. After finding $e$, he computes $y \oplus e = x$. It now remains
+for him to recover the plaintext message $m$. To do this, he looks for an
+invertible submatrix $G'$ of $\widetilde{G}$ of size $k \times k$, then he
+computes $m = G' * x'$, where $x'$ is the vector corresponding to the vector
+$x$ from which the entries whose indices are not among the indices of $G'$
+have been removed. For example, if $G'$ is the matrix $G$ without rows 2 and
+3, then $x'$ will be the vector $x$ without the entries in positions 2 and 3.
+
+\paragraph{Analysis of Stern's attack}
+
+\begin{proposition}
+Every solution returned by the attack is a codeword of Hamming weight $t$.
+\end{proposition}
+
+\begin{proof}
+Suppose that Stern's algorithm gives us as output a certain $e$, starting from
+a certain $V$ obtained in step~5. Let $y, z$ be vectors of $n$ bits defined
+as follows:
+\[
+y_m = 1 \iff m \in A \cup B
+\]
+\[
+z_m = 1 \iff m = m_i \text{ and } V_{k_i} = 1
+\]
+Thus, one easily sees that $y$ has Hamming weight $2p$ and $z$ has Hamming
+weight $t - 2p$, and we have:
+\[
+x = y + z
+\]
+\[
+yz = 0
+\]
+Hence the Hamming weight of $x$ is $2p + t - 2p = t$.
+
+Let $\Gamma$ be the matrix obtained at the end of the algorithm (hence
+starting from the matrix $H$), and $\Gamma^m$ the $m$-th column of $\Gamma$.
+We have:
+\[
+V = \sum_{m=1}^{n} y_m \Gamma^m
+\]
+\[
+V = \sum_{m=1}^{n} z_m \Gamma^m
+\]
+and hence
+\[
+\sum_{m=1}^{n} x_m \Gamma^m = 0
+\]
+.
+Thus, $x$ is indeed a word of the code.
+\end{proof}
+
+Conversely, we admit the following proposition:
+
+\begin{proposition}
+Let $x$ be a codeword of Hamming weight $t$. If $x$ is returned by the
+attack, then it will have the following properties:
+\begin{enumerate}
+\item $x$ has exactly $p$ non-zero coordinates with indices in $X$.
+\item $x$ has exactly $p$ non-zero coordinates with indices in $Y$.
+\item If $N_J$ is the set of indices $m_i$ such that $k_i$ is in $J$, then
+$x$ is $0$ on all of $N_J$.
+\end{enumerate}
+\end{proposition}
+
+\paragraph{Study of the complexity}
+
+Steps 2 and 3 are only creations of sets, so their complexity is negligible
+compared to those of steps 1, 4 and 5. The complexity of the Gaussian pivoting
+of step~1 is $\frac{1}{2}(n-k)^3 + k(n-k)^2$. Step~4 consists of binary
+additions. Each addition has complexity $O(1)$, and there are approximately
+$2lp\binom{k/2}{p}$ of them, so the complexity of step~4 is
+$2lp\binom{k/2}{p}$. To evaluate the complexity of step~5, in his article,
+Jacques Stern assumed that $\pi$ had a uniform distribution. Each $l$-tuple
+of bits is approximated by approximately $\binom{k/2}{p}/2^l$ values of $A$,
+and likewise for $B$. Moreover, the algorithm considers pairs $(A, B)$ whose
+number is approximately $\binom{k/2}{p}^2/2^l$. Hence, the complexity of this
+step is $2p(n-k)\binom{k/2}{p}^2/2^l$. The complexity of the complete
+algorithm is therefore the sum of all these complexities.
+
+\begin{remark}
+The complexity depends on the choice of the value of $p$.
+\end{remark}
+
+Still in his article, Jacques Stern computed the complexity for certain
+values. For $n = 300$, $k = 150$, $t = 20$, $p = 3$ and $l = 16$, step~1
+requires $5 \cdot 10^6$ operations, step~4 requires $5 \cdot 10^5$ of them
+and step~5 $6.2 \cdot 10^7$. Thus, one observes that this attack with these
+values is largely feasible.
+
+\paragraph{Pseudo-code of the attack}
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{
+\textbf{ALGORITHM 5: Attack against the McEliece cryptosystem}\\
+\textbf{Data:} $y := {}$ciphertext message; public keys: $(\widetilde{G}, t)$\\
+\textbf{Result:} $m := {}$plaintext message\\
+\textbf{begin}
+\begin{itemize}
+\item[] Find $H''$, parity-check matrix of the code $\{y, 0\} + C$;
+\item[] Find $e$ such that $H''e = 0$ and $\omega_H(e) = t$ by means of
+Stern's attack;
+\item[] Compute $x := y \oplus e$;
+\item[] Find a submatrix $G'$ of $G$, square $k \times k$ and invertible;
+\item[] Compute the corresponding vector $x'$;
+\item[] Compute $m = x'(G')^{-1}$;
+\end{itemize}
+\textbf{end}\\
+\textbf{return} $m$
+}}
+\end{center}
+\section{Study of the Code}
+
+\subsection{Implementation of the McEliece Cryptosystem}
+
+We take a Goppa code $[n,k,t]$. Here $n$ denotes the length of the Goppa code, $k$ denotes the dimension and $t$ denotes the Hamming weight of the code, or rather the capacity of the Goppa code to correct errors. To construct the generator matrix of this code, we will construct a Goppa polynomial with coefficients in $\mathbb{F}_q[X]$, where $q=2^m$, which is irreducible, and $n$ locators. We remark that the generator matrix (in other words, the public key) of the encryption depends only on the Goppa polynomial and on the list of locators.
+
+According to the preceding proposition, $k \geq n-tm$; by applying the values of $n$ and $t$ one can find a value of $m$ to determine the coefficients of the Goppa code.
+
+\paragraph{Construction of the field $\mathbb{F}_q \cong \mathbb{F}_2[X]/(p(X))$ (file \texttt{corps.c}).}
+To construct the field $\mathbb{F}_q$, where $q=2^m$, we use the property that $\mathbb{F}_q \cong \mathbb{F}_2[X]/(p(X))$. We choose the primitive polynomial $p(X)$ of degree $m$. The elements in this field can be expressed in the basis $(1,x,\ldots,x^{m-1})$. Using binary notation, an element of this field can be stored as a binary number, of type \texttt{unsigned int}.
+
+It then remains to program the arithmetic operations in the field: addition, multiplication and computation of the inverse (modulo $p$). Addition is simply an \texttt{xor} of two \texttt{unsigned int}, since our field has characteristic $2$.
+
+To multiply two elements in $\mathbb{F}_2[X]/(p(X))$, the ``naive'' method is to multiply these two polynomials and then perform Euclidean division by $p(x)$ and take the remainder. But it can be made less costly by considering $\mathbb{F}_2[X]/(p(X))$ as a group generated by an element, denoted $X$. Then $X$ has order $q-1$, that is, $X^{q-1}=1$. And every element in $\mathbb{F}_q$ can be expressed as a power of $X$: let $a,b \in \mathbb{F}_2[X]/(p(X))$, $a=X^{\alpha}$, $b=X^{\beta}$, then $ab=X^{\alpha+\beta}$. That is, if one knows $\alpha+\beta$, one can recover the product $ab$ in polynomial time. To do this, one can therefore establish a logarithmic table \texttt{tab\_log} in order to associate the elements of $\mathbb{F}_2[X]/(p(X))$ with their powers of the generator. That is, $\texttt{tab\_log}[a]=\alpha$, $\texttt{tab\_log}[b]=\beta$, $\texttt{tab\_log}[ab]=\alpha+\beta$. If $\alpha+\beta>q-1$, then $\texttt{tab\_log}[ab]=\alpha+\beta \bmod (q-1)$. Conversely, one can establish an exponential table \texttt{tab\_exp} to recover the product $ab$, namely $ab=\texttt{tab\_exp}[(\texttt{tab\_log}[a]+\texttt{tab\_log}[b]) \bmod q-1]$. In conclusion, to compute the multiplication of $a,b\in\mathbb{F}_q$, one first recovers their powers $\alpha=\log a$, $\beta=\log b$ (respectively) as the index in the \texttt{log} table, then computes the sum of the indices ($\alpha+\beta \bmod (q-1)$). Thanks to this index, one can recover $ab$ in the \texttt{exp} table.
+
+\begin{example}
+We take up again the example of part 1.5. $X$ has order $7$, so $X^7=1$. We construct the tables \texttt{tab\_log} and \texttt{tab\_exp} respectively:
+
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+$a\in\mathbb{F}_q$ & $a\in\mathbb{F}_2[X]/(p(X))$ & $i$ s.t.\ $a=X^i$ \\
+\hline
+0 & 0 & 7 \\
+\hline
+1 & 1 & 0 \\
+\hline
+2 & $x$ & 1 \\
+\hline
+3 & $x+1$ & 3 \\
+\hline
+4 & $x^2$ & 2 \\
+\hline
+5 & $x^2+1$ & 6 \\
+\hline
+6 & $x^2+x$ & 4 \\
+\hline
+7 & $x^2+x+1$ & 5 \\
+\hline
+\end{tabular}
+\quad
+\begin{tabular}{|c|c|c|c|}
+\hline
+$i=\log a$ & $X^i$ & $a\in\mathbb{F}_2[X]/(p(X))$ & $a\in\mathbb{F}_q$ \\
+\hline
+0 & 1 & 1 & 1 \\
+\hline
+1 & $X$ & $x$ & 2 \\
+\hline
+2 & $X^2$ & $x^2$ & 4 \\
+\hline
+3 & $X^3$ & $x+1$ & 3 \\
+\hline
+4 & $X^4$ & $x^2+x$ & 6 \\
+\hline
+5 & $X^5$ & $x^2+x+1$ & 7 \\
+\hline
+6 & $X^6$ & $x^2+1$ & 5 \\
+\hline
+7 & $X^7$ & 0 & 0 \\
+\hline
+\end{tabular}
+\end{center}
+
+If one wants, for example, to compute the product of $x^2+1$ and $x^2+x$, one has $x^2+1=X^6$ and $x^2+x=X^4$. Let us therefore take $\texttt{tab\_log}[5]=6$ and $\texttt{tab\_log}[6]=4$ and compute $6+4 \bmod 7=3$. In \texttt{tab\_exp}, one recovers $X^3=x+1$: $\texttt{tab\_exp}[3]=x+1$. Hence $(x^2+1)(x^2+x)\equiv x+1 \bmod x^3+x+1$; the product of $x^2+1$ and $x^2+x$ is $x+1$.
+\end{example}
+
+To compute the parity-check matrix of the Goppa code, it suffices to know how to compute the inverse and the power of an element in $\mathbb{F}_q$. To invert an element, one can still use these two tables. If $a=x^{\alpha}$, then $a^{-1}=x^{-\alpha}=x^{q-1-\alpha}$. It suffices to retrieve the element of index $q-1-\alpha$ in \texttt{tab\_exp}, namely the element $\texttt{tab\_exp}[q-1-\alpha]$. Since $\alpha=\texttt{tab\_log}[a]$, to compute the power $(a)^{\beta}$, one has $a^{\beta}=(x^{\alpha})^{\beta}=x^{\alpha\beta}$; it suffices to retrieve $\alpha\beta$ (or $\alpha\beta \bmod (q-1)$) in the table, namely $\texttt{tab\_exp}[\alpha\beta \bmod (q-1)]$.
+
+In the preceding example, if one wants to compute the power $(x+1)^{41}$, one has $(x+1)^{41}=(X^3)^{41}=X^{123}=X^4=x^2+x$, hence $(x+1)^{41}\equiv x^2+x \bmod x^3+x+1$. If one wants to compute the inverse $(x^2+1)^{-1} \bmod x^3+x+1$, one has $(x^2+1)^{-1}=(X^6)^{-1}=X^{-6}=X=x$, hence $(x^2+1)^{-1}\equiv x \bmod x^3+x+1$.
+
+\paragraph{Construction of the Goppa Code (file \texttt{goppa.c}).}
+To obtain the generator matrix $G$ from a linear code $[n,k,t]$, one must first choose an irreducible Goppa polynomial $g$ and $n$ locators $\mathcal{L}=\{\alpha_1,\ldots,\alpha_n\}$.
+
+The Goppa polynomial $g$ has degree $t$. Its coefficients take values in $\mathbb{F}_q$. One can therefore randomly generate $(t+1)$ numbers between $1$ and $2^m$ which are pairwise distinct and store them in a list of \texttt{unsigned int}: $[\lambda_0,\lambda_1,\ldots,\lambda_t]$, which represents $g(x)=\lambda_0+\lambda_1x+\cdots+\lambda_tx^t$.
+
+According to McEliece's article, the probability of choosing an irreducible polynomial of degree $t$ among all polynomials of the same degree is $1/t$, so one has a $1/t$ chance that the chosen polynomial is irreducible. To do this, one will first generate a polynomial of degree $50$ and then test whether it is irreducible. Otherwise, one starts again.
+
+The $n$ locators, which take values in $\mathbb{F}_q$, are numbers chosen ``randomly'' and pairwise distinct. To do this, one draws $n$ numbers between $0$ and $q-1$ as \texttt{unsigned int} representing a polynomial in $\mathbb{F}_2[X]/(p(X))$, which are the $\alpha_i$. They are stored in a list of $n$ \texttt{unsigned int}, $\mathcal{L}=[\alpha_1,\ldots,\alpha_n]$.
+
+Next, one applies the values of the locators in the Goppa polynomial, that is, $g(\alpha_i)$ for each $i$. One has:
+\[
+g(\alpha_i)=\lambda_0+\lambda_1\alpha_i^1+\lambda_2\alpha_i^2+\cdots+\lambda_t\alpha_i^t.
+\]
+
+To compute $g(\alpha_i)$, one first computes the power of $\alpha_i$ and multiplies it by the coefficient of the polynomial $g$, as one multiplies two elements in the field $\mathbb{F}_2[X]/(p(X))$. Then one can \texttt{xor} the terms $\lambda_j\alpha_i^j$, and one obtains $g(\alpha_i)$ for each $i$. Once one has $g(\alpha_i)$, one can therefore compute the power of $\alpha_i$ and the inverse of $g(\alpha_i)$ thanks to the tables \texttt{tab\_exp} and \texttt{tab\_log}, and put them in the matrix to obtain the parity-check matrix $\mathcal{H}$.
+
+Finally, to recover the generator matrix $G$, since $G\mathcal{H}^T=0$, it suffices to apply Gaussian elimination in the matrix $\mathcal{H}$.
+
+\paragraph{Irreducibility of the Goppa polynomial (file \texttt{polynome.c}).}
+To test the irreducibility of a polynomial, we implement Rabin's test. In our case, one must test the irreducibility of the Goppa polynomial $g$, where $g$ has degree $t$ and coefficients in $\mathbb{F}_q$.
+
+Then, for $g$ to be irreducible, $g$ must satisfy:
+\begin{enumerate}
+\item $g(X) \mid X^{q^t}-X$;
+\item $\gcd(X^{q^r}-X,\,g(X))=a\in\mathbb{F}_q^*$ for $r=t/d$, $d$ a prime divisor of $n$.
+\end{enumerate}
+
+According to the first criterion, one wants to determine whether the remainder of the Euclidean division of $X^{q^t}-X$ by $g(X)$ is $0$. But if one wants to implement this criterion directly in programming, that is, to perform the Euclidean division of $X^{q^t}-X$ by $g(X)$, the complexity of this operation is $\mathcal{O}(q^{2t})=\mathcal{O}(2^{2tm})$, with $n$ the degree of $g(X)$. In McEliece's original article, he chose $n=50$ and $m=11$; the complexity will be incalculable. So this computation cannot be done directly.
+
+One therefore considers another way of computing: $g(X)\mid X^{q^t}-X \iff X^{q^t}\equiv X \bmod g(X)$. It therefore suffices to check whether $X^{q^t} \bmod g(X)$ equals $X$. To do this, one can compute $X^{q^t} \bmod g(X)$ by modular exponentiation. Thus, to reduce the complexity, one will also apply the ``square and multiply'' method to compute $X^{q^t} \bmod g(X)$. That is, one starts by computing the remainder of $X \bmod g(X)$, then one computes $(X \bmod g(X))^2 \bmod g(X)$, etc. One will need to perform this operation $tm$ times to obtain $X^{q^t} \bmod g(X)$. Then one tests whether this result is equal to $X$. If yes, one moves on to the second criterion.
+
+\begin{remark}
+\begin{enumerate}
+\item Since $q^t=2^{mt}$ is always a power of $2$, one does not need to test whether the bit of the exponent is $1$. One can therefore remove the \texttt{if} loop in the classical square-and-multiply algorithm.
+\item Since one is in a field of characteristic $2$, squaring a polynomial amounts to squaring all its coefficients. That is: $(ax+b)^2=a^2x^2+b^2$. We wrote a function \texttt{Carre\_pol} to square all the coefficients in order to reduce the computational complexity.
+\end{enumerate}
+\end{remark}
+
+Next, one will apply the second criterion. Computing $\gcd(p_1,p_2)$ requires complexity $\mathcal{O}(d^3)$, where $d=\max(\deg p_1,\deg p_2)$. Here $d=q^r$. With the original parameters one will have complexity $\mathcal{O}(2^{150m})$, which is therefore incalculable. One will therefore apply a proposition which makes it possible to reduce the complexity:
+
+\begin{proposition}
+$\gcd(f(x),g(x))=\gcd(f(x) \bmod g(x),\,g(x))$.
+\end{proposition}
+
+\begin{proof}
+Suppose $f(x)=g(x)q(x)+r(x)$, so $r(x)=f(x) \bmod g(x)$.
+
+Let $h(x)=\gcd(f(x),g(x))$; $h(x)$ is a divisor of $f(x)$ and $h(x)$ is a divisor of $g(x)$.
+
+Hence $h(x)\mid (f(x)-g(x)q(x))=r(x)$.
+
+$h(x)$ a divisor of $r(x)$ and $h(x)$ a divisor of $g(x)$ implies $h(x)\mid\gcd(f(x) \bmod g(x),\,g(x))$.
+
+Hence $\gcd(f(x),g(x))=\gcd(f(x) \bmod g(x),\,g(x))$.
+\end{proof}
+
+To compute $\gcd(X^{q^r}-X,\,g(X))$, with $r=t/d$, one first computes $X^{q^r} \bmod g(X)$ by modular exponentiation as described for criterion 1, and then one computes $\gcd(X^{q^r} \bmod g(X),\,g(X))$.
+
+\begin{remark}
+To compute the gcd of two polynomials, and test whether $a$ is invertible in $\mathbb{F}_q$, it suffices to apply the extended Euclidean algorithm.
+\end{remark}
+
+\paragraph{Key generation (file \texttt{cle.c}).}
+To generate the permutation matrix $P$, one first constructed an identity matrix, of given size $n$. Then one generates a random permutation group on the set $\{1,\ldots,n\}$ to permute the rows of the identity matrix. Finally, one obtains a random permutation matrix.
+
+To generate the invertible random binary matrix $S$ of given size $n$, instead of generating a random matrix and then testing by Gaussian elimination to see whether it is invertible, we used a less costly method: one first constructs a permutation matrix like the matrix $P$. Since it is a transformation of the identity matrix, it is always invertible. Next, one performs two loops: the first loop $i$ varies from $1$ to $n$ and the second loop $j$ varies from $i+1$ to $n$. By the function \texttt{rand()}, one can generate a value either $0$ or $1$. If the value is $1$, one \texttt{xor}s the $i$-th row with the $j$-th row. After the two loops have finished, one swaps the first row with another randomly chosen row, and one starts again. We chose a random number between $1$ and $20$ as the number of rounds, with a \texttt{while} loop. Finally, one will obtain a matrix which is a transform of the identity matrix, and which is therefore indeed invertible.
+
+\paragraph{Encryption (file \texttt{chiffrement.c}).}
+According to the preceding pseudo-code, McEliece encryption only needs a matrix-vector multiplication, then an \texttt{xor} with an error. To generate an error of length $n$ with the given Hamming weight $t$, one first constructed a bit string with $t$ bits equal to $1$ and $n-t$ bits equal to $0$. Then, as one does for the permutation matrix $P$, one generates a random permutation group on the set $\{1,\ldots,n\}$ to permute the $0$s and $1$s in this bit string.
+
+\paragraph{Decryption.}
+According to the preceding pseudo-code, McEliece decryption requires computing the inverse of the permutation matrix $P$. This is a matrix inverse computation. By the definition of the permutation matrix, we simplified Gaussian elimination: in the matrix $[P\mid \mathrm{Id}_n]$, one performs two loops $i$ and $j$. Loop $i$ varies between $1$ and $n$, denoting the $i$-th column of the matrix. In the $i$-th column one varies loop $j$ between $1$ and $n$ to find the position of the only element $1$ in this column. If $1$ appears in the $j$-th row, one puts this row in a new matrix. That is, one recovers the inverse of the permutation group by these two loops. Finally, one can recover $P^{-1}$.
+
+Then, since we did not implement Patterson's algorithm, we cannot do what follows.
+
+\begin{remark}
+We also constructed a file (\texttt{matrice.c}) for matrix operations. But, just before the generation of the public key, the multiplications of the elements in the matrix are operations in the field, so they are not simply operations on $0$ and $1$. Thus, in the step of generating the public key, since one works in the field $\mathbb{F}_2$, one can use \texttt{xor} instead of addition and \texttt{and} instead of multiplication.
+\end{remark}
+
+\subsection{Implementation of Stern's Attack}
+
+We have a ciphertext message $y$ and the public key $(\widetilde{G},t)$. The matrix $\widetilde{G}$ is a generator matrix of the code $C$. One first computes the generator matrix of the code $\{y,0\}+C$. For this, one creates a function which adds a row to the matrix $\widetilde{G}$, which will be the vector $y$, and one obtains what one wanted. Next, one must compute the parity-check matrix of the code $\{y,0\}+C$; for this, one creates a function which uses systematic forms. Once these steps have been carried out, one moves on to the $5$ steps of Stern.
+
+\paragraph{The 5 steps of Stern.}
+We create $5$ functions corresponding to the $5$ steps of Stern. The 1st step requires Gaussian elimination with a random draw of the element which will serve as pivot. Moreover, one creates a list \texttt{CLN} of size $n$ which contains only $1$s; each time a column is used for Gaussian elimination, one replaces the $1$ at the index of this column by a $0$ in the list \texttt{CLN}. This will serve us to simplify step 2. Thus, in step 2, one creates $2$ other lists, a list $X'$ equal to \texttt{CLN} and a list $Y'$ of size $n$ with only zeros, then for each $1$ in the list $X'$ one modifies either this $1$, or the zero which has the same index in the list $Y'$. Thanks to this, one creates the lists $X$ and $Y$.
+
+In step 4, one first implements a function which computes the number of sets containing $p$ elements in $X$ and $Y$. Then one makes a function which creates these $2$ sets $A$ and $B$ and the corresponding $\pi(A)$ and $\pi(B)$. Next, one compares the lists to keep only the lists $A$ and $B$ such that $\pi(A)=\pi(B)$, so that one arrives at step 5 with the right pairs $(A,B)$.
+
+Finally, in step 5, one first computes the vector $V$ using a simple \texttt{xor}, then one tests whether it has the right Hamming weight; if yes, $V$ is the error and so one stops, otherwise one starts again from step 1.
+
+\begin{remark}
+In step 2, we implement the function which finds the subsets $A$ and $B$ of $p$ elements with $p=2$ directly, and not for arbitrary $p$.
+\end{remark}
+
+\paragraph{Completion of the attack.}
+After having recovered the error, one simply \texttt{xor}s it with the ciphertext $y$, which gives us the codeword $c$. Next, it remains to recover the plaintext message $m$. For this, one draws submatrices of size $k\times k$ from the generator matrix $\widetilde{G}$. Next one must test their invertibility; for this, one creates a function which tests whether a square matrix is invertible or not using Gaussian elimination. When one comes across a submatrix $G''$ of $\widetilde{G}$ which is invertible, one computes its inverse. Next one computes the corresponding vector $c'$ (explained in part 3.3). Finally one computes $m=c'*(G'')^{-1}$.
+
+\section{Tests}
+
+\subsection{Encryption}
+
+\paragraph{Generation of the public and secret keys.}
+First, we test the encryption with $n=50$, $m=6$ and $t=8$ (the program is in the file \texttt{test\_chiffrement.c}). As Goppa polynomial, we choose the primitive polynomial of degree $8$ so that it is always irreducible.
+
+We obtain the following result:
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =50,m=6,t=8.
+The Goppa polynomial is
+1+1x^1+1x^5+1x^6+1x^8
+The key-generation operation takes: 0.002706 seconds
+The message: 148
+The error: 100663347
+The ciphertext is given by two unsigned int: 2846477219 and 90194
+The encryption operation takes: 0.000009 seconds
+\end{verbatim}
+}
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =50,m=6,t=8.
+The Goppa polynomial is
+1+1x^1+1x^5+1x^6+1x^8
+The key-generation operation takes: 0.002644 seconds
+The message: 329
+The error: 2099618
+The ciphertext is given by two unsigned int: 3396291931 and 5668
+The encryption operation takes: 0.000010 seconds
+\end{verbatim}
+}
+
+Next, we test with larger parameters: $n=150$, $m=8$ and $t=10$.
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =150,m=8,t=10.
+The Goppa polynomial is
+1+1x^3+1x^10
+The key-generation operation takes: 0.051636 seconds
+The 80-bit message is stored in 3 unsigned int:
+3251950968,3251950968,21880
+The error is stored in 5 unsigned int:
+8421760,16384,262144,16778240,1114112
+The ciphertext is stored in 5 unsigned int:
+1832052706,727008916,2757319530,3699138104,1122733
+The encryption operation takes: 0.000061 seconds
+\end{verbatim}
+}
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =150,m=8,t=10.
+The Goppa polynomial is
+1+1x^3+1x^10
+The key-generation operation takes: 0.048216 seconds
+The 80-bit message is stored in 3 unsigned int:
+751829111,751829111,119
+The error is stored in 5 unsigned int:
+16,2097152,4096,2072,1835008
+The ciphertext is stored in 5 unsigned int:
+2619034937,4152507626,264713741,341158571,162916
+The encryption operation takes: 0.000063 seconds
+\end{verbatim}
+}
+
+Here one can remark that an \texttt{unsigned int} can store only a number of at most $32$ bits. So for larger data, one must store them in several \texttt{unsigned int}.
+
+Next, we test with even larger parameters: $n=300$, $m=10$ and $t=20$.
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =300,m=10,t=20.
+The Goppa polynomial is
+1+1x^3+1x^20
+The key-generation operation takes: 1.236832 seconds
+The 120-bit message is stored in 4 unsigned int:
+617576441,617576441,617576441,5208057
+The error is stored in 9 unsigned int:
+4194816,2097152,33619968,1075871872,65536,4194304,
+33554432,22528,805306624
+The ciphertext is stored in 9 unsigned int:
+3819332130,323844293,3793244279,1934661804,4185969327,
+3946966586,2966880849,2601141002,3328666080
+The encryption operation takes: 0.000167 seconds
+\end{verbatim}
+}
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =300,m=10,t=20.
+The Goppa polynomial is
+1+1x^3+1x^20
+The key-generation operation takes: 1.211966 seconds
+The 120-bit message is stored in 4 unsigned int:
+2934322771,2934322771,2934322771,6698579
+The error is stored in 9 unsigned int:
+33619968,2147491840,32,2415951872,0,512,134218752,2304,
+71336064
+The ciphertext is stored in 9 unsigned int:
+3285546426,213722652,4067415231,323407594,2122544937,
+1289140663,917288675,2134670986,2239417680
+The encryption operation takes: 0.000164 seconds
+\end{verbatim}
+}
+
+Finally, we test with even larger parameters: $n=400$, $m=12$ and $t=22$.
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =400,m=12,t=22.
+The Goppa polynomial is
+1+1x^1+1x^22
+The key-generation operation takes: 10.058028 seconds
+The 158-bit message is stored in 5 unsigned int:
+398165360,398165360,398165360,398165360,398165360
+The error is stored in 13 unsigned int:
+33554432,2097218,67108864,0,18,545259520,33040,0,
+1090519040,4718592,0,1090519040,24705
+The ciphertext is stored in 13 unsigned int:
+3802716873,1691380603,640085804,2161579320,838471262,
+1993473294,2630054715,2216077891,1944192905,3233234939,
+4072110975,2589989206,28104
+The encryption operation takes: 0.000398 seconds
+\end{verbatim}
+}
+
+\noindent [Screenshot of terminal output, transcribed and translated below; all values are as shown in the original.]
+{\footnotesize
+\begin{verbatim}
+We perform McEliece encryption with the data n =400,m=12,t=22.
+The Goppa polynomial is
+1+1x^1+1x^22
+The key-generation operation takes: 9.297557 seconds
+The 158-bit message is stored in 5 unsigned int:
+116958153,116958153,116958153,116958153,116958153
+The error is stored in 13 unsigned int:
+268959840,262144,1744830464,268566528,67108864,
+536870912,33555456,4227072,2048,0,2097156,8192,288
+The ciphertext is stored in 13 unsigned int:
+149334603,449996356,2318981188,513526744,1048274012,
+1430825667,1270767597,1795581745,2394332771,1255316191,
+945427033,899204111,5015
+The encryption operation takes: 0.000299 seconds
+\end{verbatim}
+}
+
+\subsection{Cryptanalysis}
+
+We implemented the $5$ steps of Stern; they compile independently, but do not lead to a satisfactory result.
+
+\section{Conclusion}
+
+The McEliece cryptosystem is therefore not secure enough with small parameters such as those presented in Stern's article. However, by taking larger parameters, such as a Goppa code of length $2048$, dimension $1608$ and minimum distance $81$, even with improved versions of Stern's attack, the complexity is about $2^{100}$. This is why the McEliece algorithm can still be used today, and because it is much faster than RSA. The big disadvantage of this cryptosystem is in fact the size of its keys, which are more than $88000$ bits for parameters ensuring good security.
+
+\begin{thebibliography}{9}
+\bibitem{1} R.~J. McEliece, \emph{A Public-Key Cryptosystem Based on Algebraic Coding Theory}.
+\bibitem{2} Daniel J. Bernstein, Tanja Lange, and Christiane Peters, \emph{Attacking and Defending the McEliece Cryptosystem}.
+\bibitem{3} Anne Canteaut and Nicolas Sendrier, \emph{Cryptanalysis of the Original McEliece Cryptosystem}.
+\bibitem{4} Jacques Stern, \emph{A Method for Finding Codewords of Small Weight}.
+\bibitem{5} Tania Richmond, \emph{Implantation s\'ecuris\'ee de protocoles cryptographiques bas\'es sur les codes correcteurs d'erreurs}.
+\bibitem{6} Alain Kraus, \emph{Cours de cryptographie MM029}.
+\bibitem{7} Takuya Sumi, Kirill Morozov, and Tsuyoshi Takagi, \emph{Efficient Implementation of the McEliece Cryptosystem}.
+\bibitem{8} Shuhong Gao and Daniel Panario, \emph{Tests and Constructions of Irreducible Polynomials over Finite Fields}.
+\bibitem{9} Universit\'e de Rennes 1, \emph{Codes correcteurs en cryptographie}.
+\end{thebibliography}
+
+\end{document}
