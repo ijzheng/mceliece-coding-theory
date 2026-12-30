@@ -1,0 +1,3 @@
+# The report's LaTeX source is documentation; classify the repo by its C code.
+*.tex linguist-detectable=false
+*.pdf linguist-detectable=false
