@@ -23,6 +23,17 @@ The McEliece cryptosystem is a public-key encryption scheme invented by R. J. Mc
 - [`reports/McEliece-Cryptosystem-and-Sterns-Attack-EN-FR.pdf`](reports/McEliece-Cryptosystem-and-Sterns-Attack-EN-FR.pdf) — combined volume: English translation followed by the original French report (*Cryptosystème McEliece et attaque de Stern*, December 2022) as an appendix.
 - [`reports/McEliece-EN.tex`](reports/McEliece-EN.tex) — LaTeX source of the English translation, preserving all mathematical details of the original.
 
+## Code
+
+[`code/`](code/) contains the C implementation of the encryption part of
+the project (Section 4.1 and the tests of Section 5.1 of the report),
+written by Yijie Zheng: finite-field arithmetic in $\mathbb{F}_{2^m}$ via
+log/exp tables, binary Goppa code construction, McEliece key generation
+($\widetilde{G} = SGP$) and encryption, with tests for
+$(n, m, t) = (50, 6, 8)$ and $(150, 8, 10)$. See
+[`code/README.md`](code/README.md) for the file map and build instructions
+(`make && ./test_chiffrement`).
+
 ## Keywords
 
 McEliece cryptosystem · Goppa codes · error-correcting codes · information set decoding · Stern's attack · code-based cryptography · post-quantum cryptography

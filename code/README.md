@@ -1,0 +1,49 @@
+# McEliece Encryption Implementation (C)
+
+This directory contains the C code for the encryption part of the project
+(Section 4.1 and the encryption tests of Section 5.1 of the report),
+written by Yijie Zheng. It implements, from scratch:
+
+- arithmetic in the finite field $\mathbb{F}_{2^m}$, represented with
+  logarithm/exponential tables built from a primitive polynomial;
+- binary Goppa code construction: Goppa polynomial, locator list,
+  parity-check matrix and its conversion to a generator matrix;
+- McEliece key generation: random invertible scrambling matrix $S$,
+  permutation matrix $P$, and public key $\widetilde{G} = SGP$;
+- encryption $c = m\widetilde{G} \oplus e$ with a random error vector
+  $e$ of Hamming weight $t$.
+
+Decryption (Patterson's algorithm) and Stern's attack are discussed in
+the report but are not part of this code; `dechiffrement.c` only contains
+a partial helper for inverting the permutation matrix, and
+`polynome.c` contains polynomial operations used while working on
+irreducibility testing (Rabin's test).
+
+## Files
+
+| File | Contents |
+|---|---|
+| `corps.c` / `corps.h` | Finite field $\mathbb{F}_{2^m}$: primitive polynomials, log/exp tables, multiplication and inverse |
+| `matrice.c` / `matrice.h` | Binary matrices and vectors: products, transpose, inverse, display |
+| `goppa.c` / `goppa.h` | Goppa polynomial and locator list generation, polynomial evaluation |
+| `cle.c` / `cle.h` | Key generation: parity-check matrix, generator matrix, $S$, $P$, public key |
+| `chiffrement.c` / `chiffrement.h` | Error vector generation and encryption |
+| `polynome.c` | Polynomial operations over $\mathbb{F}_q$ (irreducibility work) |
+| `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
+| `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
+| `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |
+
+## Build and run
+
+```sh
+make
+./test_chiffrement
+./test_chiffrement1
+```
+
+Each test generates a key pair, encrypts a random message and prints the
+Goppa polynomial, the message, the error and the ciphertext, together
+with the key-generation and encryption times — the same output format as
+the test screenshots in Section 5.1 of the report. Parameters are set by
+the `N`, `m` and `t` macros at the top of each test file; the report also
+ran $(300, 10, 20)$ and $(400, 12, 22)$.
