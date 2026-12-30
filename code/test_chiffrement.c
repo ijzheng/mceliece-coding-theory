@@ -14,6 +14,10 @@
 #define m 6//degré de polynome primitif
 #define t 8//degré de polynome de Goppa
 //La dimension k dépend de N,m et t par une formule dont on va préciser dans la fonction main.
+#define BITS_PER_UINT 32
+#define NUM_UINTS 2 
+
+
 
 int main(){
     printf("On effectue le chiffrement de McEliece avec les données n =%d,m=%d,t=%d.\n",N,m,t);
@@ -67,7 +71,20 @@ int main(){
     unsigned int * chiffre = chiffrement(e,G_p,message_v,N,k);
     //affiche_v(chiffre,N);
     printf("L'erreur: %u\n",transforme(e, N));
-    printf("Le chiffré: %u\n",transforme(chiffre,N));
+    //Le chiffré est un vecteur de longueur N=50: stocker dans une liste de unsigned int : 2 éléments
+    //afficher le chiffré
+    unsigned int num[NUM_UINTS] = {0};
+
+    int num_bits = N;
+
+    for (int i = num_bits-1; i >0; i--) {
+        int bit_index = num_bits - i - 1;
+        int uint_index = bit_index / BITS_PER_UINT;
+        int bit_offset = bit_index % BITS_PER_UINT;
+        num[uint_index] |= chiffre[i] << bit_offset;
+    }
+
+    printf("Le chiffré est donné par deux unsigned int: %u et %u\n",num[0],num[1]);
     clock_t end1 = clock(); 
     double time_taken1 = ((double) (end1 - start1)) / CLOCKS_PER_SEC;
     printf("L'opération de chiffrement prends: %f seconds\n", time_taken1);

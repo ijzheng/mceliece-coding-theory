@@ -9,11 +9,17 @@
 #include "cle.h"
 #include "goppa.h"
 
+
 //Ce fichier contient le test de chiffrement
 #define N 150//Longueur de code de Goppa
 #define m 8//degré de polynome primitif
 #define t 10//degré de polynome de Goppa
 //La dimension k dépend de N,m et t par une formule dont on va préciser dans la fonction main.
+
+#define BITS_PER_UINT 32
+#define NUM_M 3
+#define NUM_UINTS 5
+
 
 int main(){
      printf("On effectue le chiffrement de McEliece avec les données n =%d,m=%d,t=%d.\n",N,m,t);
@@ -57,17 +63,52 @@ int main(){
     
     //affiche_mnc(G_p,k,N);
     //Génerer un message de longueur k et de poids hamming t et une erreur
-    //k=10
     int intervalle = pow(2,k);
     unsigned int message = rand()%intervalle;
-    printf("Le message: %d\n",message);
+    
     unsigned int * message_v = bin_vecteur(message,k);
-    //affiche_v(message_v,k);
-    unsigned int * e = erreur(N,t);
+
+    unsigned int num_M[NUM_M] = {0};
+    int num_bits = k;
+
+    for (int i = num_bits-1; i >0; i--) {
+        int bit_index = num_bits - i - 1;
+        int uint_index = bit_index / BITS_PER_UINT;
+        int bit_offset = bit_index % BITS_PER_UINT;
+        num_M[uint_index] |= message_v[i] << bit_offset;
+    }
+    printf("Le message de 80 bits est stocké dans 3 unsigned int: %u,%u,%u\n",num_M[0],num_M[1],num_M[2]);
+
+    //affiche_v(message_v,k);  //80 bits
+    unsigned int * e = erreur(N,t); //150 Bits
     unsigned int * chiffre = chiffrement(e,G_p,message_v,N,k);
-    //affiche_v(chiffre,N);
-    printf("L'erreur: %u\n",transforme(e, N));
-    printf("Le chiffré: %u\n",transforme(chiffre,N));
+    //affiche_v(chiffre,N); //150 bits
+
+    unsigned int num_E[NUM_UINTS] = {0};
+    int num_bits_e = N;
+
+    for (int i = num_bits_e-1; i >0; i--) {
+        int bit_index = num_bits_e - i - 1;
+        int uint_index = bit_index / BITS_PER_UINT;
+        int bit_offset = bit_index % BITS_PER_UINT;
+        num_E[uint_index] |= e[i] << bit_offset;
+    }
+
+    printf("L'erreur est stockée dans 5 unsigned int: %u,%u,%u,%u,%u\n",num_E[0],num_E[1],num_E[2],num_E[3],num_E[4]);
+    
+    unsigned int num_C[NUM_UINTS] = {0};
+    int num_bits_c = N;
+
+    for (int i = num_bits_c-1; i >0; i--) {
+        int bit_index = num_bits_c - i - 1;
+        int uint_index = bit_index / BITS_PER_UINT;
+        int bit_offset = bit_index % BITS_PER_UINT;
+        num_C[uint_index] |= chiffre[i] << bit_offset;
+    }
+
+
+
+    printf("Le chiffré est stockée dans 5 unsigned int: %u,%u,%u,%u,%u\n",num_C[0],num_C[1],num_C[2],num_C[3],num_C[4]);
     clock_t end1 = clock(); 
     double time_taken1 = ((double) (end1 - start1)) / CLOCKS_PER_SEC;
     printf("L'opération de chiffrement prends: %f seconds\n", time_taken1);

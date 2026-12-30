@@ -235,7 +235,7 @@ unsigned int **G_pk(unsigned int *l,unsigned int *g,unsigned int N, unsigned int
 //Fonction pour passer une liste de unsigned int à un unsigned int 
 unsigned int transforme(unsigned int * liste, unsigned int N){
     unsigned int number = 0;
-    for (int i = 0; i <N;i++) {
+    for (int i = N-1; i >=0;i--) {
         number = number << 1; // Shift the bits in the number to the left
         number = number | liste[i]; // Add the next bit to the number
     }
