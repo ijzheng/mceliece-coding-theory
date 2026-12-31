@@ -29,7 +29,7 @@ unsigned int **matrice(int N){
 //affichage de vecteur de taille N
 void affiche_v(unsigned int*A,int N)    
 {
-    for(int i =0; i<N; i++){
+    for(int i=0; i<N; i++){
         printf("%d\t",A[i]);
         printf("\n");
     }    
@@ -110,9 +110,9 @@ unsigned int **mnc(int a,int b){
 //Transposer une matrice non carée de taille (a*b) à (b*a)
 unsigned int ** Transposee(unsigned int **M, unsigned int a, unsigned int b){
     unsigned int **M_transp =(unsigned int**)malloc(sizeof(unsigned int*)*b);
-    for (int i=0;i<b;i++){
+    for (unsigned int i=0;i<b;i++){
         M_transp[i]=(unsigned int*)malloc(sizeof(unsigned int)*a);
-        for (int j=0;j<a;j++){
+        for (unsigned int j=0;j<a;j++){
             M_transp[i][j]=M[j][i];
         }
     }

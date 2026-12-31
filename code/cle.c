@@ -29,7 +29,7 @@ unsigned int**H_prime(unsigned int * l, unsigned int t,unsigned int N,unsigned i
 //Exprimer un nombre comme écriture binaire de longueur n en un vecteur 
 unsigned int *bin_vecteur(int x, unsigned int n){
     unsigned int * vecteur = (unsigned int*)malloc(sizeof(unsigned int)*n);
-    for (int i = 1;i<n+1;i++){
+    for (unsigned int i= 1;i<n+1;i++){
         vecteur[n-i]=(unsigned)(x&(0x1<<(n-i)))>>(n-i);
     }
     return vecteur;
@@ -45,28 +45,28 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
     unsigned int**Hprime=H_prime(l,t,N,m,g);
     unsigned int dim=(m-1)*t;
     unsigned int **H_prime_transposee =(unsigned int**)malloc(sizeof(unsigned int*)*N); // N lignes 
-    for (int i=0;i<N;i++){
+    for (unsigned int i=0;i<N;i++){
         H_prime_transposee[i]=(unsigned int*)malloc(sizeof(unsigned int)*t); //t colonnes
-        for (int j=0;j<t;j++){
+        for (unsigned int j=0;j<t;j++){
             H_prime_transposee[i][j]=Hprime[j][i];
         }
     }
     //mainteant, on construit la matrice H^T, de taille N*(t*(m-1))  (i.e.N*k, k désigne la dimension)
     unsigned int **HT =(unsigned int**)malloc(sizeof(unsigned int*)*N); // H matrice de N lignes
-    for (int i=0;i<N;i++){
+    for (unsigned int i=0;i<N;i++){
         HT[i]=(unsigned int*)malloc(sizeof(unsigned int)*dim);
-        for (int j=0;j<t;j++){
+        for (unsigned int j=0;j<t;j++){
             unsigned int * vecteur = bin_vecteur(H_prime_transposee[i][j],m-1);
-            for (int k=0;k<m;k++){
+            for (unsigned int k=0;k<m;k++){
                 HT[i][j*(m-1)+k]=vecteur[k];
             }
         }
     }   
     //Enfin on retrouve la matrice H par une autre transposée: H est de la taille dim*N
     unsigned int **H =(unsigned int**)malloc(sizeof(unsigned int*)*dim);
-    for (int i=0;i<dim;i++){
+    for (unsigned int i=0;i<dim;i++){
         H[i]=(unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (int j=0;j<N;j++){
+        for (unsigned int j=0;j<N;j++){
             H[i][j]=HT[j][i];
         }
     }
@@ -84,14 +84,14 @@ unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned in
     //pour que la partie à gauche devient une matrice id et la partie à droite c'est ce que l'on cherche.
     //Créer une matrice dim*N en echangant la partie à gauche et à droite
     unsigned int **G_e= (unsigned int**)malloc(sizeof(unsigned int*)*dim);
-    int i,j,k;
+    unsigned int i,j,k;
     int n=0;
     for (i=0;i<dim;i++){
         G_e[i]=(unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (int j=0;j<dim;j++){
+        for (unsigned int j=0;j<dim;j++){
             G_e[i][j]=H[i][N-dim+j];
         }
-        for (int j=dim;j<N;j++){
+        for (unsigned int j=dim;j<N;j++){
             G_e[i][j]=H[i][j-dim];
         }
     }
@@ -154,7 +154,7 @@ unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned in
 unsigned int **matrice_permutation(unsigned int N){
     //donner un nombre n et sortir une groupe de permutation de 1 à n, noté a
     unsigned int*a=(unsigned int*)malloc(sizeof(unsigned int)*N);
-    int i,j,tmp;
+    unsigned int i,j; int tmp;
     for (i=0;i<N;i++){
         a[i]=i;
     }
@@ -170,9 +170,9 @@ unsigned int **matrice_permutation(unsigned int N){
     }  
     //créer une matrice d'identité de taille N donnée
     unsigned int **id =(unsigned int**)malloc(sizeof(unsigned int*)*N);
-    for (int i=0;i<N;i++){
+    for (unsigned int i=0;i<N;i++){
         id[i]= (unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (int j=0;j<N;j++){
+        for (unsigned int j=0;j<N;j++){
            if (i==j){
             id[i][j]=1;
            }
@@ -195,7 +195,7 @@ unsigned int **matrice_permutation(unsigned int N){
 unsigned int **matrice_alea_inv(unsigned int N){
     unsigned int **S = matrice_permutation(N);
     int nbre_operation=(unsigned int)(rand()%20);//on choisi un nbre aléatoire entre 100, c'est le nbre d'opérations
-    int i,j,t1;
+    unsigned int i,j,t1;
     int k=0;
     while (k<nbre_operation){
         for (i=0;i<N;i++){
@@ -235,7 +235,7 @@ unsigned int **G_pk(unsigned int *l,unsigned int *g,unsigned int N, unsigned int
 //Fonction pour passer une liste de unsigned int à un unsigned int 
 unsigned int transforme(unsigned int * liste, unsigned int N){
     unsigned int number = 0;
-    for (int i = N-1; i >=0;i--) {
+    for (int i= (int)N-1; i >=0;i--) {
         number = number << 1; // Shift the bits in the number to the left
         number = number | liste[i]; // Add the next bit to the number
     }

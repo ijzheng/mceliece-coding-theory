@@ -67,8 +67,6 @@ void affiche_pb(unsigned int P,unsigned int n){
                 printf("+");
                 temp--;
             }
-            else
-            printf("");
         }
     }
 }
@@ -157,7 +155,7 @@ n represente le degre maximal que peut avoir le polynome P. La chaine output est
 taille Longueur Chaine Polynome(n). On complete toute la
 chaine avec des espaces si le polynome n’est pas de plein degre. On suppose que $n<100$.*/
     int i, temp, accu;
-    char tempor[5];
+    char tempor[16];
     int Taille_chaine_polynome_max;
     Taille_chaine_polynome_max=Longueur_Chaine_Polynome(n);
     temp=Hamming(P)-1;

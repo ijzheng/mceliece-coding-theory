@@ -77,24 +77,17 @@ unsigned int * Carre_pol(unsigned int *p, int deg_p,int q){
 
 
 ///////////L'algo d'euclide entendu pour trouver l'inverse d'un élément dans F_q///////
-unsigned int inverse_element(unsigned int  ){
-
+unsigned int inverse_element(unsigned int x){
+    (void)x;
+    return 0; /* not implemented */
 }
 
 
 
 //////////////////division de p1 par p2 dans F_q, retourner le reste//////////////////
 unsigned int * div_pol(unsigned int *p1, unsigned int *p2, unsigned int d1, unsigned int d2,int q){
-    unsigned int *reste=  (unsigned int*)malloc((d2-1) * sizeof(unsigned int));
-    unsigned int tem = d1-d2;
-    unsigned int * quotient_tem =  (unsigned int*)malloc((tem) * sizeof(unsigned int));
-    if (tem<0){
-        return d1;
-    }
-
-
-
-
+    (void)p1; (void)p2; (void)d1; (void)d2; (void)q;
+    return NULL; /* not implemented: polynomial division in F_q */
 }
 
 
@@ -112,6 +105,7 @@ unsigned int * div_pol(unsigned int *p1, unsigned int *p2, unsigned int d1, unsi
 
 //////////////////test irréductibilité//////////////////
 int estIrreductible(unsigned int * L, unsigned int deg_pol){
+    (void)L; /* Rabin test not implemented; only the degree-1 case */
     if (deg_pol==1){
         return 1;
     }

@@ -31,10 +31,10 @@ Les n localisateurs sont à coeffs dans 1 et q, qui sont exprimés par la puissa
 unsigned int * pol_deg(unsigned int m, unsigned int t){
     unsigned int q = (unsigned int)pow(2,m); 
     unsigned int * coeff = (unsigned int*)malloc(sizeof(unsigned int)*(t+1));
-    for (int i = 0;i<t+1;i++){
+    for (unsigned int i= 0;i<t+1;i++){
         srand((unsigned)time(NULL));
         coeff[i] = rand()%(q-1);
-        for (int j=0;j<i;j++){
+        for (unsigned int j=0;j<i;j++){
             if(coeff[j]==coeff[i]){
                 j=-1;
                 coeff[i]=rand()%(q-1);
@@ -51,9 +51,9 @@ unsigned int * liste_loca(unsigned int N, unsigned int m){
     unsigned int *l = (unsigned int*)malloc(sizeof(unsigned int)*N);
     int q = (int)pow(2,m)-1;
     srand((unsigned)time(NULL));
-    for (int i = 0;i<N;i++){
+    for (unsigned int i= 0;i<N;i++){
         l[i] = rand()%q;
-        for (int j=0;j<i;j++){
+        for (unsigned int j=0;j<i;j++){
             if(l[j]==l[i]){
                 j=-1;
                 l[i]=rand()%q;
@@ -66,7 +66,7 @@ unsigned int * liste_loca(unsigned int N, unsigned int m){
 //Afficher un polynome de degré t donné
 void affiche_p(unsigned int * coeff, unsigned int t){
     printf("%d",coeff[0]);
-    for (int i=1;i<t+1;i++){
+    for (unsigned int i=1;i<t+1;i++){
         if (coeff[i]!=0){
             printf("+%d",coeff[i]);
             printf("x^%d",i);
