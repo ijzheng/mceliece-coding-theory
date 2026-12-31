@@ -37,7 +37,9 @@ unsigned int* erreur(int N,int t){
         tmp=e[number];
         erreur[i]=tmp;
     }
-    return erreur;      
+    free(e);
+    free(a);
+    return erreur;
 }
 
 
@@ -50,5 +52,9 @@ unsigned int* erreur(int N,int t){
 unsigned int*chiffrement(unsigned int * erreur, unsigned int **Pk, unsigned int * message , int N,int k){
     // Transposee Pk
     unsigned int ** Pk_transposee = Transposee(Pk,k,N);
-    return xor_vecteur(produit_matricenoncarree_vecteur(Pk_transposee,message,N,k),erreur,N);
+    unsigned int *produit = produit_matricenoncarree_vecteur(Pk_transposee,message,N,k);
+    unsigned int *chiffre = xor_vecteur(produit,erreur,N);
+    free(produit);
+    liberer_matrice(Pk_transposee,N);
+    return chiffre;
 }

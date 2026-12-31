@@ -85,7 +85,9 @@ unsigned int produit_pol(unsigned int m,unsigned int p1, unsigned int p2){
     unsigned int P=Poly_Primitif(m);
     Initialisation_Tab_Exp_Log(&Exp,&Log,Taille_corps); 
     Corps_Fini_Pol_Exp(Exp,Log,P,Taille_corps);
-    return Exp[(Log[p1]+Log[p2])%(q-1)];
+    unsigned int resultat = Exp[(Log[p1]+Log[p2])%(q-1)];
+    Liberer_Tab_Exp_Log(&Exp,&Log);
+    return resultat;
 }
 
 //Donner la puissance de \alpha_i ^ j mod p(x) ->unsigned int 
@@ -99,7 +101,9 @@ unsigned int puissance_element(unsigned int a, unsigned int puissance, unsigned 
     unsigned int P=Poly_Primitif(m);
     Initialisation_Tab_Exp_Log(&Exp,&Log,Taille_corps); 
     Corps_Fini_Pol_Exp(Exp,Log,P,Taille_corps);
-    return Exp[(Log[a]*puissance)%(q-1)];
+    unsigned int resultat = Exp[(Log[a]*puissance)%(q-1)];
+    Liberer_Tab_Exp_Log(&Exp,&Log);
+    return resultat;
 }
 
 
@@ -132,7 +136,9 @@ unsigned int inverse_element(unsigned int m, unsigned int g){
     unsigned int P=Poly_Primitif(m);
     Initialisation_Tab_Exp_Log(&Exp,&Log,Taille_corps); 
     Corps_Fini_Pol_Exp(Exp,Log,P,Taille_corps);
-    return Exp[q-1-Log[g]];
+    unsigned int resultat = Exp[q-1-Log[g]];
+    Liberer_Tab_Exp_Log(&Exp,&Log);
+    return resultat;
 }
 
 

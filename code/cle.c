@@ -57,9 +57,10 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
         HT[i]=(unsigned int*)malloc(sizeof(unsigned int)*dim);
         for (unsigned int j=0;j<t;j++){
             unsigned int * vecteur = bin_vecteur(H_prime_transposee[i][j],m-1);
-            for (unsigned int k=0;k<m;k++){
+            for (unsigned int k=0;k<m-1;k++){
                 HT[i][j*(m-1)+k]=vecteur[k];
             }
+            free(vecteur);
         }
     }   
     //Enfin on retrouve la matrice H par une autre transposée: H est de la taille dim*N
@@ -70,6 +71,9 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
             H[i][j]=HT[j][i];
         }
     }
+    liberer_matrice(Hprime,t);
+    liberer_matrice(H_prime_transposee,N);
+    liberer_matrice(HT,N);
     return H;
 }
 //Pivot de Gauss pour retrouver la matrice génératrice
@@ -103,16 +107,15 @@ unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned in
             if (G_e[j][i]==1){
                 //si (j,i)=1, on déplace la j-ième ligne vers le haut: stocker la j-ième ligne dans *tem
                 //puis échanger avec la n-ème ligne
-                unsigned int *tem= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                tem=G_e[j];
+                unsigned int *tem=G_e[j];
                 G_e[j]=G_e[n];
                 G_e[n]=tem;            
                 //ensuite, la j-ième ligne devient la n-ième ligne. 
                 //on utilise cette ligne pour éliminer tous les 1 dans cette colonne.   
                 for (k=0;k<dim;k++){
                     if ((G_e[k][i]==1)&(k!=i)){
-                        unsigned int *tem1= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                        tem1=xor_vecteur(G_e[k],G_e[n],N);
+                        unsigned int *tem1=xor_vecteur(G_e[k],G_e[n],N);
+                        free(G_e[k]);
                         G_e[k]=tem1;
                     }
                 }
@@ -147,6 +150,9 @@ unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned in
     }
     //printf("\n");
     //affiche_mnc(G,(N-dim),N);
+    liberer_matrice(H,dim);
+    liberer_matrice(G_e,dim);
+    liberer_matrice(A,N-dim);
     return G;
 }
 //Donc on a trouvé G, qui est la matrice génératrice de code de Goppa.
@@ -181,12 +187,13 @@ unsigned int **matrice_permutation(unsigned int N){
         }}
     //mélanger les lignes de matrice id pour obtenir une matrice de permutation
     unsigned int **m = matrice(N);
-    unsigned int *temv=(unsigned int*)malloc(sizeof(unsigned int)*N);
     for (i=0;i<N;i++){
         int number=a[i];
-        temv=id[number];
-        m[i]=temv;
+        free(m[i]);
+        m[i]=id[number];
     }
+    free(id);
+    free(a);
     return m;
 }
 
@@ -202,14 +209,14 @@ unsigned int **matrice_alea_inv(unsigned int N){
             for (j=i+1;j<N;j++){
                 if (rand()&0x1){ 
                     //1/2 de possibilité de xor la i-ème ligne avec la j-ème ligne
-                    unsigned int *temv=(unsigned int*)malloc(sizeof(unsigned int)*N);
-                    temv=xor_vecteur(S[i],S[j],N);
+                    unsigned int *temv=xor_vecteur(S[i],S[j],N);
+                    free(S[j]);
                     S[j]=temv;
                 }
             }
         }
         //échanger la première ligne de S avec une ligne aléatoire et recommencer
-        unsigned int *temv=(unsigned int*)malloc(sizeof(unsigned int)*N);
+        unsigned int *temv;
         t1=rand()%N;
         temv=S[t1];
         S[t1]=S[0];
@@ -228,7 +235,13 @@ unsigned int **G_pk(unsigned int *l,unsigned int *g,unsigned int N, unsigned int
     unsigned int **P=matrice_permutation(N);
     unsigned int **S = matrice_alea_inv(k);
     unsigned int **G=HtoG(l,g,N,m,t);
-    return produit_mat_noncarree( produit_mat_noncarree(S,G,k,k,N),P,k,N,N);
+    unsigned int **SG = produit_mat_noncarree(S,G,k,k,N);
+    unsigned int **Gpk = produit_mat_noncarree(SG,P,k,N,N);
+    liberer_matrice(S,k);
+    liberer_matrice(G,k);
+    liberer_matrice(SG,k);
+    liberer_matrice(P,N);
+    return Gpk;
 }
 
 

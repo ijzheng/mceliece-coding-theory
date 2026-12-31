@@ -90,5 +90,12 @@ int main(){
     printf("L'opération de chiffrement prends: %f seconds\n", time_taken1);
 
 
+    free(chiffre);
+    free(e);
+    free(message_v);
+    liberer_matrice(G_p,k);
+    free(l);
+    free(g);
+    Liberer_Tab_Exp_Log(&Exp,&Log);
     return 0;
 }

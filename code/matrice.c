@@ -273,3 +273,8 @@ int inversible(unsigned int **m, int N){
     }
     return 1;
 }
+void liberer_matrice(unsigned int **M, int lignes){
+    if (M == NULL) return;
+    for (int i = 0; i < lignes; i++) free(M[i]);
+    free(M);
+}

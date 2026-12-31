@@ -16,4 +16,5 @@ unsigned int **produit_mat_noncarree(unsigned int **m1,unsigned int **m2,int a, 
 unsigned int *produit_matricenoncarree_vecteur(unsigned int **m,unsigned int *v,int a, int b);
 unsigned int ** Transposee(unsigned int **M, unsigned int a, unsigned int b);
 int inversible(unsigned int **m, int N);
+void liberer_matrice(unsigned int **M, int lignes);
 #endif
