@@ -33,7 +33,12 @@ generation ($\widetilde{G} = SGP$) and encryption, with tests for
 $(n, m, t) = (50, 6, 8)$, $(150, 8, 10)$, $(300, 10, 20)$ and
 $(400, 12, 22)$. Completed on 2027-01-01: Rabin's irreducibility test
 (basic and GMP versions), GMP bitset matrices, Stern's attack
-(Canteaut–Chabaud optimized) and Patterson decryption. See
+(Canteaut–Chabaud optimized), Patterson decryption, a corrected
+Goppa parity-check construction ($l_i^j/g(l_i)$, full $mt$ rows),
+secure randomness via `getrandom(2)`, and a full code review with
+fixes (generator matrix as $\ker H$, Gauss–Jordan inverse, field
+zero/inverse edge cases, memory leaks). All program output is in
+English. See
 [`code/README.md`](code/README.md) for the file map and build
 instructions, and [`docs/mceliece-end-to-end.md`](docs/mceliece-end-to-end.md)
 for a full walkthrough of key generation, encryption, decryption and

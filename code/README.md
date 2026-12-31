@@ -1,8 +1,10 @@
-# McEliece Encryption Implementation (C)
+# McEliece Implementation (C)
 
-This directory contains the C code for the encryption part of the project
-(Section 4.1 and the encryption tests of Section 5.1 of the report),
-written by Yijie Zheng. It implements, from scratch:
+This directory contains the C implementation of the project. The
+original part, written by Yijie Zheng, covers the encryption side
+(Section 4.1 and the encryption tests of Section 5.1 of the report);
+decryption, the attack and the remaining pieces were completed on
+2027-01-01 (see below). It implements, from scratch:
 
 - arithmetic in the finite field $\mathbb{F}_{2^m}$, represented with
   logarithm/exponential tables built from a primitive polynomial;
@@ -36,6 +38,7 @@ throughout the code.
 | `goppa.c` / `goppa.h` | Goppa polynomial and locator list generation, polynomial evaluation |
 | `cle.c` / `cle.h` | Key generation: parity-check matrix, generator matrix, $S$, $P$, public key |
 | `chiffrement.c` / `chiffrement.h` | Error vector generation and encryption |
+| `alea.c` / `alea.h` | Secure randomness (`getrandom(2)` / `/dev/urandom`, rejection sampling), added 2027-01-01 |
 | `polynome.c` / `polynome.h` | Polynomial operations; Rabin irreducibility test over $\mathbb{F}_2[x]$ (completed 2027-01-01) |
 | `test_irreducibilite.c` | Irreducibility tests: known cases, primitive-polynomial table, exhaustive check to degree 10 |
 | `polynome_gmp.c` / `.h` | Rabin test with GMP (`mpz_t` polynomials, any degree), added 2027-01-01 |
@@ -49,7 +52,7 @@ throughout the code.
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |
 | `test_chiffrement2.c` | Encryption test, parameters $(n, m, t) = (300, 10, 20)$ |
-| `test_chiffrement3.c` | Encryption test, parameters $(n, m, t) = (400, 12, 22)$ (time- and memory-heavy in the basic version) |
+| `test_chiffrement3.c` | Encryption test, parameters $(n, m, t) = (400, 12, 22)$ (key generation about 3 s in the basic version) |
 
 ## Build and run
 
@@ -67,7 +70,7 @@ make test_patterson # full round trip with Patterson decryption
 
 Each test generates a key pair, encrypts a random message and prints the
 Goppa polynomial, the message, the error and the ciphertext, together
-with the key-generation and encryption times — the same output format as
-the test screenshots in Section 5.1 of the report. Parameters are set by
-the `N`, `m` and `t` macros at the top of each test file; the report also
-ran $(300, 10, 20)$ and $(400, 12, 22)$.
+with the key-generation and encryption times, in English. Parameters
+are set by the `N`, `m` and `t` macros at the top of each test file.
+Full outputs of a complete test run are recorded in
+[`../docs/mceliece-end-to-end.md`](../docs/mceliece-end-to-end.md).
