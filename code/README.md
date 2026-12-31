@@ -14,7 +14,11 @@ written by Yijie Zheng. It implements, from scratch:
   $e$ of Hamming weight $t$.
 
 Decryption (Patterson's algorithm) and Stern's attack are discussed in
-the report but are not part of this code; `dechiffrement.c` only contains
+the report but were not part of the original code; both were added on
+2027-01-01 (`stern.c`, `patterson.c`). Note the original `H_prime`
+multiplies by $g(l_i)$ instead of dividing and does not define a
+standard Goppa code, so `patterson.c` builds the code correctly and
+independently. `dechiffrement.c` only contains
 a partial helper for inverting the permutation matrix, and
 `polynome.c` contains polynomial operations used while working on
 irreducibility testing. Its `estIrreductible` was originally a stub;
@@ -38,6 +42,8 @@ throughout the code.
 | `test_gmp.c` | GMP tests vs the basic versions, large-degree and large-matrix cases (needs `-lgmp`) |
 | `stern.c` / `stern.h` | Stern's information set decoding attack with GMP bitsets, added 2027-01-01 (the original implementation did not produce a result) |
 | `test_stern.c` | End-to-end attack test: recovers the error and the message for the three smaller parameter sets |
+| `patterson.c` / `patterson.h` | Patterson decoding for binary Goppa codes (corrected Goppa construction), added 2027-01-01 |
+| `test_patterson.c` | Full McEliece round trip: key generation, encryption, Patterson decryption |
 | `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |

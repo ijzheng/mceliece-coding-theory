@@ -29,7 +29,10 @@ test_gmp: test_gmp.c polynome_gmp.c matrice_gmp.c polynome.c $(CORE)
 test_stern: test_stern.c stern.c $(CORE)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS) -lgmp
 
+test_patterson: test_patterson.c patterson.c stern.c $(CORE)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS) -lgmp
+
 clean:
-	rm -f test_chiffrement test_chiffrement1 test_chiffrement2 test_chiffrement3 test_irreducibilite test_gmp test_stern
+	rm -f test_chiffrement test_chiffrement1 test_chiffrement2 test_chiffrement3 test_irreducibilite test_gmp test_stern test_patterson
 
 .PHONY: all clean
