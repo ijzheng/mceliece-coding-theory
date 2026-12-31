@@ -25,14 +25,19 @@ The McEliece cryptosystem is a public-key encryption scheme invented by R. J. Mc
 
 ## Code
 
-[`code/`](code/) contains the C implementation of the encryption part of
-the project (Section 4.1 and the tests of Section 5.1 of the report),
-written by Yijie Zheng: finite-field arithmetic in $\mathbb{F}_{2^m}$ via
-log/exp tables, binary Goppa code construction, McEliece key generation
-($\widetilde{G} = SGP$) and encryption, with tests for
-$(n, m, t) = (50, 6, 8)$ and $(150, 8, 10)$. See
-[`code/README.md`](code/README.md) for the file map and build instructions
-(`make && ./test_chiffrement`).
+[`code/`](code/) contains the C implementation. The original part,
+written by Yijie Zheng, covers the encryption side of the project
+(Section 4.1 and the tests of Section 5.1 of the report): finite-field
+arithmetic in $\mathbb{F}_{2^m}$ via log/exp tables, McEliece key
+generation ($\widetilde{G} = SGP$) and encryption, with tests for
+$(n, m, t) = (50, 6, 8)$, $(150, 8, 10)$, $(300, 10, 20)$ and
+$(400, 12, 22)$. Completed on 2027-01-01: Rabin's irreducibility test
+(basic and GMP versions), GMP bitset matrices, Stern's attack
+(Canteaut–Chabaud optimized) and Patterson decryption. See
+[`code/README.md`](code/README.md) for the file map and build
+instructions, and [`docs/mceliece-end-to-end.md`](docs/mceliece-end-to-end.md)
+for a full walkthrough of key generation, encryption, decryption and
+the attack.
 
 ## Keywords
 

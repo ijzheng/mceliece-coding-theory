@@ -47,6 +47,8 @@ throughout the code.
 | `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |
+| `test_chiffrement2.c` | Encryption test, parameters $(n, m, t) = (300, 10, 20)$ |
+| `test_chiffrement3.c` | Encryption test, parameters $(n, m, t) = (400, 12, 22)$ (time- and memory-heavy in the basic version) |
 
 ## Build and run
 
@@ -54,8 +56,12 @@ throughout the code.
 make
 ./test_chiffrement
 ./test_chiffrement1
-make test_gmp   # optional, needs libgmp-dev
+make test_gmp       # optional, needs libgmp-dev
 ./test_gmp
+make test_stern     # Stern attack (needs libgmp-dev)
+./test_stern
+make test_patterson # full round trip with Patterson decryption
+./test_patterson
 ```
 
 Each test generates a key pair, encrypts a random message and prints the

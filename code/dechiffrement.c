@@ -7,8 +7,7 @@
 //la nouvelle matrice est de la taille 2N*N
 unsigned int **inverse_P(unsigned int **P, int N){
     //concatner P avec une matrice d'identité
-    unsigned int **P_id=(unsigned int**)malloc(sizeof(unsigned int*)*N);
-    P_id = concatener(P,N);//P_tem est la taille N*2N
+    unsigned int **P_id = concatener(P,N);//P_id est la taille N*2N
     unsigned int **P_tem=(unsigned int**)malloc(sizeof(unsigned int*)*N);//P_tem est la taille N*2N
     unsigned int **P_inv=(unsigned int**)malloc(sizeof(unsigned int*)*N);//P_inv est la taille N*N
     //permuter les lignes de P_id pour que la partie à gauche soit la matrice id
@@ -24,5 +23,7 @@ unsigned int **inverse_P(unsigned int **P, int N){
         for (j=0;j<N;j++){
             P_inv[i][j]=P_tem[i][j+N];
         }}
+    free(P_tem);
+    liberer_matrice(P_id,N);
     return P_inv;
     }

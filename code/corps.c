@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <string.h>
 #include "matrice.h"
 
 //Ce fichier contient les opérations sur des polynomes definie sur F_2[X].
@@ -79,25 +80,14 @@ unsigned int add_pb(unsigned int a ,unsigned int b)
 
 //Mulplication de deux pols sous forme unsigned int 
 unsigned int mul_pb(unsigned int a, unsigned int b){
-    unsigned int temp,i,deg_a,deg_b,iteration;
-    deg_a = deg_pol(a);
-    deg_b = deg_pol(b);
-    if (deg_a>deg_b){
-        iteration = deg_b;
-    }
-    else{
-        iteration = deg_a;
-        a=a^b;
-        b=a^b;
-        a=a^b;
-    }
-    if ((deg_a+deg_b)>32){
+    /* fixed 2027-01-01: the original loop excluded the top bit of b */
+    if (deg_pol(a) + deg_pol(b) > 31){
         printf("le produit des deux polynomes ne rentrent pas dans un registre de 32 bits\n");
         exit (0);
     }
-    temp=0;
-    for (i=0;i<iteration;i++){
-        if ((b>>i)&0x1) temp^=(a<<i);
+    unsigned int temp = 0;
+    for (unsigned int i = 0; i < 32; i++){
+        if ((b>>i)&0x1) temp ^= (a<<i);
     }
     return temp;
 }
@@ -162,30 +152,30 @@ chaine avec des espaces si le polynome n’est pas de plein degre. On suppose qu
     accu=0;
     Initialiser_Chaine(Output);
     if (P==0){
-        printf(Output, "0");
+        strcat(Output, "0");
         accu++;
     }
     
     for (i=n;i>=0;i--){
         if ((P>>i)&(0x1==1)){
             if (i==0){
-                printf(Output, "1");
+                strcat(Output, "1");
                 accu++;
             }
             else{
                 sprintf(tempor,"X^%d",i); 
-                printf(Output,tempor);
+                strcat(Output,tempor);
                 accu+=3;
             }
             if (temp!=0){
-                printf(Output,"+");
+                strcat(Output,"+");
                 temp--;
                 accu++;
             }
         }
     }
     for (i=Taille_chaine_polynome_max;i>accu;i--){
-        printf(Output,"");
+        strcat(Output,"");
     }
 }
 
@@ -222,7 +212,7 @@ P contient le polynome primitif utilise pour construire ces tables*/
 
 void Inverse_Exp_Log(unsigned int *x, unsigned int *Exp, unsigned int *Log, unsigned int Taille_corps){ 
     /* *x doit etre non nul*/
-    *x=Exp[Taille_corps-1-Log[*x]];
+    *x=Exp[(Taille_corps-1-Log[*x])%(Taille_corps-1)];
 }
 
 unsigned int Multiplication_Exp_Log(unsigned int x, unsigned int y, unsigned int*Exp, unsigned int*Log, unsigned int Taille_corps){

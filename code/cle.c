@@ -81,78 +81,45 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
 //L'idée est de transformer la partie droite de la matrice à une matrice id de taille dim*dim
 
 unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned int m, unsigned int t){
-    unsigned int **H= H_prime_to_H(l,g,t,N,m);
-    unsigned int dim=(m-1)*t;
-    //On met la partie à droite(la sous matrice commence par la dim-ème ligne jusqu'à la N-ième ligne) 
-    //de la matrice à gauche puis faire le pivot de Gauss. et on échange avec toutes les lignes de la matrice.
-    //pour que la partie à gauche devient une matrice id et la partie à droite c'est ce que l'on cherche.
-    //Créer une matrice dim*N en echangant la partie à gauche et à droite
-    unsigned int **G_e= (unsigned int**)malloc(sizeof(unsigned int*)*dim);
-    unsigned int i,j,k;
-    int n=0;
-    for (i=0;i<dim;i++){
-        G_e[i]=(unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (unsigned int j=0;j<dim;j++){
-            G_e[i][j]=H[i][N-dim+j];
-        }
-        for (unsigned int j=dim;j<N;j++){
-            G_e[i][j]=H[i][j-dim];
-        }
+    /* Rewritten 2027-01-01: the original elimination kept scanning for
+       further pivots in the same column and never checked that the
+       right-hand block was invertible, so the returned G was not in
+       general a generator matrix of the code defined by H
+       (G H^T had many nonzero entries). This version computes a basis
+       of ker H by reduced row echelon form. If H has rank < dim, the
+       remaining rows of G are zero. */
+    unsigned int **H = H_prime_to_H(l,g,t,N,m);
+    unsigned int dim = (m-1)*t;
+    unsigned int k = N - dim;
+    int *pivot_col = malloc(sizeof(int) * dim);
+    int *is_pivot = calloc(N, sizeof(int));
+    unsigned int rank = 0;
+    for (unsigned int col = 0; col < N && rank < dim; col++) {
+        int sel = -1;
+        for (unsigned int i = rank; i < dim; i++)
+            if (H[i][col] & 1) { sel = (int)i; break; }
+        if (sel < 0) continue;
+        unsigned int *tmp = H[rank]; H[rank] = H[sel]; H[sel] = tmp;
+        for (unsigned int i = 0; i < dim; i++)
+            if (i != rank && (H[i][col] & 1))
+                for (unsigned int j = 0; j < N; j++) H[i][j] ^= H[rank][j];
+        pivot_col[rank] = (int)col;
+        is_pivot[col] = 1;
+        rank++;
     }
-    //Mainteant, on fait un pivot de gauss classique avec la partie à gauche de la matrice
-     for(i=0;i<dim;i++){
-        //trouver le premier 1(le pivot) par ligne
-        for (j=i;j<dim;j++){
-            //boucle varie sur les lignes de i-ème colonne
-            if (G_e[j][i]==1){
-                //si (j,i)=1, on déplace la j-ième ligne vers le haut: stocker la j-ième ligne dans *tem
-                //puis échanger avec la n-ème ligne
-                unsigned int *tem=G_e[j];
-                G_e[j]=G_e[n];
-                G_e[n]=tem;            
-                //ensuite, la j-ième ligne devient la n-ième ligne. 
-                //on utilise cette ligne pour éliminer tous les 1 dans cette colonne.   
-                for (k=0;k<dim;k++){
-                    if ((G_e[k][i]==1)&(k!=i)){
-                        unsigned int *tem1=xor_vecteur(G_e[k],G_e[n],N);
-                        free(G_e[k]);
-                        G_e[k]=tem1;
-                    }
-                }
-            }
-        }
-        n+=1;    
-    } 
-    //On retrouve la transposée de la partie à droite, qui est de la taille (N-dim)*dim
-    unsigned int **A= (unsigned int**)malloc(sizeof(unsigned int*)*(N-dim));
-    for (i=0;i<N-dim;i++){
-        A[i]=(unsigned int*)malloc(sizeof(unsigned int)*dim);
-        for (j=0;j<dim;j++){
-            A[i][j]=G_e[j][i+dim];
-        }
+    unsigned int **G = malloc(sizeof(unsigned int*) * k);
+    unsigned int row = 0;
+    for (unsigned int col = 0; col < N && row < k; col++) {
+        if (is_pivot[col]) continue;
+        G[row] = calloc(N, sizeof(unsigned int));
+        G[row][col] = 1;
+        for (unsigned int i = 0; i < rank; i++)
+            if (H[i][col] & 1) G[row][pivot_col[i]] = 1;
+        row++;
     }
-    //printf("\n");
-    //affiche_mnc(A,(N-dim),dim);
-    //concaténer A avec une matrice id de (N-dim)*(N-dim) à gauche pour obtenir G, G est donc (N-dim)*N
-     unsigned int **G= (unsigned int**)malloc(sizeof(unsigned int*)*(N-dim));
-     for (i=0;i<N-dim;i++){
-        G[i]=(unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (j=0;j<N-dim;j++){
-            if (i==j){
-                G[i][j]=1;
-            }
-            else
-            G[i][j]=0;
-        }
-        for (j=N-dim;j<N;j++){
-            G[i][j]=A[i][j-(N-dim)];
-        }
-    }
-    //printf("\n");
-    //affiche_mnc(G,(N-dim),N);
-    liberer_matrice(H,dim);
-    liberer_matrice(G_e,dim);
-    liberer_matrice(A,N-dim);
+    for (; row < k; row++) G[row] = calloc(N, sizeof(unsigned int));
+    free(pivot_col); free(is_pivot);
+    liberer_matrice(H, (int)dim);
     return G;
 }
 //Donc on a trouvé G, qui est la matrice génératrice de code de Goppa.

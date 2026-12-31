@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "matrice.h"
 
 //Ce fichier contient les opérations pour manipuler les matrices binaires carrées et non carrées
 
@@ -194,84 +195,32 @@ unsigned int ** concatener(unsigned int **mc, int N){
 
 ////////Pivot de Gauss pour inverser une matrice inversible/////////
 unsigned int ** inverser(unsigned int **m, int N){
-    //concaténer avec une matrice d'identité
-    unsigned int ** m_id=concatener(m,N);
-    int i,j,k;
-    int n=0;
-    //boucle varie sur les colonnes 
-    for(i=0;i<N;i++){
-        //trouver le premier 1(le pivot) par ligne
-        for (j=i;j<N;j++){
-            //boucle varie sur les lignes de i-ème colonne
-            if (m_id[j][i]==1){
-                //si (j,i)=1, on déplace la j-ième ligne vers le haut: stocker la j-ième ligne dans *tem
-                //puis échanger avec la n-ème ligne
-                unsigned int *tem= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                tem=m_id[j];
-                m_id[j]=m_id[n];
-                m_id[n]=tem;            
-                //ensuite, la j-ième ligne devient la n-ième ligne. 
-                //on utilise cette ligne pour éliminer tous les 1 dans cette colonne.   
-                for (k=0;k<N;k++){
-                    if ((m_id[k][i]==1)&(k!=i)){
-                        unsigned int *tem1= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                        tem1=xor_vecteur(m_id[k],m_id[n],2*N);
-                        m_id[k]=tem1;
-                    }
-                }
-            }
-        }
-        n+=1;    
+    /* Rewritten 2027-01-01: proper Gauss-Jordan with pivot search;
+       returns NULL if m is not invertible. */
+    unsigned int **m_id = concatener(m, N);
+    for (int col = 0; col < N; col++) {
+        int sel = -1;
+        for (int i = col; i < N; i++)
+            if (m_id[i][col] & 1) { sel = i; break; }
+        if (sel < 0) { liberer_matrice(m_id, N); return NULL; }
+        unsigned int *tmp = m_id[col]; m_id[col] = m_id[sel]; m_id[sel] = tmp;
+        for (int i = 0; i < N; i++)
+            if (i != col && (m_id[i][col] & 1))
+                for (int j = 0; j < 2 * N; j++) m_id[i][j] ^= m_id[col][j];
     }
-    unsigned int **m_inv=(unsigned int**)malloc(sizeof(unsigned int*)*N);
-    for (i=0;i<N;i++){
-        m_inv[i]=(unsigned int*)malloc(sizeof(unsigned int)*N);
-        for (j=0;j<N;j++){
-            m_inv[i][j]=m_id[i][j+N];
-        }
-    } 
-    return (m_inv);
+    unsigned int **m_inv = malloc(sizeof(unsigned int*) * (size_t)N);
+    for (int i = 0; i < N; i++) {
+        m_inv[i] = malloc(sizeof(unsigned int) * (size_t)N);
+        for (int j = 0; j < N; j++) m_inv[i][j] = m_id[i][j + N] & 1;
+    }
+    liberer_matrice(m_id, N);
+    return m_inv;
 }
 
-////////////Pivot de Gauss pour vérifier si une matrice est inversible////////
 int inversible(unsigned int **m, int N){
-        //concaténer avec une matrice d'identité
-    unsigned int ** m_id=concatener(m,N);
-    int i,j,k;
-    int n=0;
-    //boucle varie sur les colonnes 
-    for(i=0;i<N;i++){
-        //trouver le premier 1(le pivot) par ligne
-        for (j=i;j<N;j++){
-            //boucle varie sur les lignes de i-ème colonne
-            if (m_id[j][i]==1){
-                //si (j,i)=1, on déplace la j-ième ligne vers le haut: stocker la j-ième ligne dans *tem
-                //puis échanger avec la n-ème ligne
-                unsigned int *tem= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                tem=m_id[j];
-                m_id[j]=m_id[n];
-                m_id[n]=tem;
-                //affiche_mnc(m_id,N,2*N);  
-                //printf("\n");                  
-                //ensuite, la j-ième ligne devient la n-ième ligne. 
-                //on utilise cette ligne pour éliminer tous les 1 dans cette colonne.   
-                for (k=0;k<N;k++){
-                    if ((m_id[k][i]==1)&(k!=i)){
-                        unsigned int *tem1= (unsigned int*)malloc(sizeof(unsigned int*)*N);
-                        tem1=xor_vecteur(m_id[k],m_id[n],2*N);
-                        m_id[k]=tem1;
-                    }
-                }
-            }
-        }
-        n+=1;    
-    }
-    for (i=0;i<N;i++){
-        if (m_id[i][i]!=1){
-            return 0;
-        }
-        
-    }
+    unsigned int **inv = inverser(m, N);
+    if (inv == NULL) return 0;
+    liberer_matrice(inv, N);
     return 1;
 }
 void liberer_matrice(unsigned int **M, int lignes){

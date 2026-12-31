@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -O2
+CFLAGS = -Wall -Wextra -O2
 LDLIBS = -lm
 
 CORE = corps.c matrice.c goppa.c cle.c chiffrement.c

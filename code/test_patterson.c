@@ -59,15 +59,16 @@ static int round_trip(int m, int t, int n, unsigned int g_bits){
     int *pool = malloc(sizeof(int) * (size_t)q);
     for (int i = 0; i < q; i++) pool[i] = i;
     shuffle_int(pool, q);
-    unsigned int *loc = malloc(sizeof(unsigned int) * (size_t)n);
+    unsigned int *loc = calloc((size_t)n, sizeof(unsigned int));
     goppa_code C;
-    goppa_init(&C, m, t, n, g, loc); /* loc filled below, after filtering roots of g */
+    goppa_init(&C, m, t, n, g, loc);
     int filled = 0;
     for (int i = 0; i < q && filled < n; i++)
         if (goppa_g_eval(&C, (unsigned int)pool[i]) != 0)
             loc[filled++] = (unsigned int)pool[i];
-    memcpy(C.loc, loc, sizeof(unsigned int) * (size_t)n);
     free(pool);
+    if (filled < n) { printf("not enough locators\n"); return 0; }
+    memcpy(C.loc, loc, sizeof(unsigned int) * (size_t)n);
     unsigned int **H = goppa_matrice_controle(&C);
     int r = m * t;
     mpz_t *Hmpz = malloc(sizeof(mpz_t) * (size_t)r);

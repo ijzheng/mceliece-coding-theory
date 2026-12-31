@@ -58,7 +58,7 @@ static int cmp_paire(const void *x, const void *y){
 
 int stern_attaque(mpz_t e, const mpz_t *H, int r, int n, int t,
                   int p, int l, long max_iterations, long *iterations){
-    if (p != 2) return 0; /* enumeration implemented for p = 2 */
+    if (p != 2 || l < 1 || l > 30 || l > r) return 0;
     int *perm = malloc(sizeof(int) * (size_t)n);
     int *pivot_col = malloc(sizeof(int) * (size_t)r);
     int *is_pivot = malloc(sizeof(int) * (size_t)n);
@@ -190,6 +190,7 @@ static void choix_parametres(int r, int n, int t, int *p_out, int *l_out){
 int stern_attaque_opt(mpz_t e, const mpz_t *H, int r, int n, int t,
                       int p, int l, long max_iterations, long *iterations){
     if (p <= 0) choix_parametres(r, n, t, &p, &l);
+    if ((p != 2 && p != 3) || l < 1 || l > 30 || l > r || n >= 65536) return 0;
     int *perm = malloc(sizeof(int) * (size_t)n);
     int *pivot_col = malloc(sizeof(int) * (size_t)r);
     int *is_pivot = calloc((size_t)n, sizeof(int));
