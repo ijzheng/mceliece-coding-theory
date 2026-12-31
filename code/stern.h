@@ -15,8 +15,8 @@ int stern_attaque(mpz_t e, const mpz_t *H, int r, int n, int t,
    and returns n-k, or -1 if G does not have full rank k. */
 int matrice_controle(mpz_t *H, const mpz_t *G, int k, int n);
 #endif
-/* Optimized version following Canteaut-Chabaud (1998), one of the papers
-   sent by Prof. Quisquater on 2022-12-08: the Gaussian elimination is
+/* Optimized version following Canteaut-Chabaud (1998):
+   the Gaussian elimination is
    done once, then each round swaps a single pivot column with an
    information-set column (O(r) row xors instead of a fresh elimination).
    Supports p = 2 or 3; p <= 0 selects p and l minimizing the expected
