@@ -26,7 +26,10 @@ test_irreducibilite: test_irreducibilite.c polynome.c corps.c
 test_gmp: test_gmp.c polynome_gmp.c matrice_gmp.c polynome.c $(CORE)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS) -lgmp
 
+test_stern: test_stern.c stern.c $(CORE)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS) -lgmp
+
 clean:
-	rm -f test_chiffrement test_chiffrement1 test_chiffrement2 test_chiffrement3 test_irreducibilite test_gmp
+	rm -f test_chiffrement test_chiffrement1 test_chiffrement2 test_chiffrement3 test_irreducibilite test_gmp test_stern
 
 .PHONY: all clean

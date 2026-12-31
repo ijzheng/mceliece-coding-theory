@@ -36,6 +36,8 @@ throughout the code.
 | `polynome_gmp.c` / `.h` | Rabin test with GMP (`mpz_t` polynomials, any degree), added 2027-01-01 |
 | `matrice_gmp.c` / `.h` | Binary matrices with GMP bitset rows (`mpz_t` per row), added 2027-01-01 |
 | `test_gmp.c` | GMP tests vs the basic versions, large-degree and large-matrix cases (needs `-lgmp`) |
+| `stern.c` / `stern.h` | Stern's information set decoding attack with GMP bitsets, added 2027-01-01 (the original implementation did not produce a result) |
+| `test_stern.c` | End-to-end attack test: recovers the error and the message for the three smaller parameter sets |
 | `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |
