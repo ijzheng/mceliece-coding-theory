@@ -17,7 +17,10 @@ Decryption (Patterson's algorithm) and Stern's attack are discussed in
 the report but are not part of this code; `dechiffrement.c` only contains
 a partial helper for inverting the permutation matrix, and
 `polynome.c` contains polynomial operations used while working on
-irreducibility testing (Rabin's test).
+irreducibility testing. Its `estIrreductible` was originally a stub;
+a complete Rabin test over $\mathbb{F}_2[x]$ was added on 2027-01-01
+(see `test_irreducibilite.c`), together with memory-management fixes
+throughout the code.
 
 ## Files
 
@@ -28,7 +31,8 @@ irreducibility testing (Rabin's test).
 | `goppa.c` / `goppa.h` | Goppa polynomial and locator list generation, polynomial evaluation |
 | `cle.c` / `cle.h` | Key generation: parity-check matrix, generator matrix, $S$, $P$, public key |
 | `chiffrement.c` / `chiffrement.h` | Error vector generation and encryption |
-| `polynome.c` | Polynomial operations over $\mathbb{F}_q$ (irreducibility work) |
+| `polynome.c` / `polynome.h` | Polynomial operations; Rabin irreducibility test over $\mathbb{F}_2[x]$ (completed 2027-01-01) |
+| `test_irreducibilite.c` | Irreducibility tests: known cases, primitive-polynomial table, exhaustive check to degree 10 |
 | `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |

@@ -103,11 +103,81 @@ unsigned int * div_pol(unsigned int *p1, unsigned int *p2, unsigned int d1, unsi
 
 
 
-//////////////////test irréductibilité//////////////////
-int estIrreductible(unsigned int * L, unsigned int deg_pol){
-    (void)L; /* Rabin test not implemented; only the degree-1 case */
-    if (deg_pol==1){
-        return 1;
+//////////////////test irréductibilité (Rabin)//////////////////
+/* Added 2027-01-01: the original estIrreductible was a stub (degree 1
+   only). This is a complete Rabin irreducibility test over F2[x].
+   Polynomials are packed into unsigned int, bit i = coefficient of x^i,
+   so degrees up to 31 are supported. */
+
+static int degre_bits(unsigned int p){
+    int d = -1;
+    while (p) { d++; p >>= 1; }
+    return d;
+}
+
+/* Remainder of a modulo g in F2[x] (g != 0) */
+static unsigned int mod_bits(unsigned int a, unsigned int g){
+    int dg = degre_bits(g);
+    while (degre_bits(a) >= dg)
+        a ^= g << (degre_bits(a) - dg);
+    return a;
+}
+
+/* (a * b) mod g in F2[x], via shift-and-xor with reduction at each step */
+static unsigned int mul_mod_bits(unsigned int a, unsigned int b, unsigned int g){
+    unsigned int r = 0;
+    a = mod_bits(a, g);
+    while (b) {
+        if (b & 1) r ^= a;
+        b >>= 1;
+        a = mod_bits(a << 1, g);
     }
-    return 0;
+    return r;
+}
+
+/* gcd in F2[x] by Euclid's algorithm */
+static unsigned int pgcd_bits(unsigned int a, unsigned int b){
+    while (b) {
+        unsigned int r = mod_bits(a, b);
+        a = b;
+        b = r;
+    }
+    return a;
+}
+
+/* x^(2^k) mod g, by k successive squarings */
+static unsigned int x_pow_2k_mod(unsigned int k, unsigned int g){
+    unsigned int r = 0x2; /* x */
+    for (unsigned int i = 0; i < k; i++)
+        r = mul_mod_bits(r, r, g);
+    return r;
+}
+
+/* Rabin test: g of degree n over F2 is irreducible iff
+     x^(2^n) = x (mod g), and
+     gcd(g, x^(2^(n/p)) - x) = 1 for every prime divisor p of n.
+   L holds the coefficients L[0..deg_pol] (constant term first). */
+int estIrreductible(unsigned int * L, unsigned int deg_pol){
+    if (deg_pol == 0) return 0;
+    if (deg_pol >= 32) return 0; /* does not fit in unsigned int */
+    unsigned int g = 0;
+    for (unsigned int i = 0; i <= deg_pol; i++)
+        if (L[i] & 1) g |= 1u << i;
+    if (degre_bits(g) != (int)deg_pol) return 0;
+    if (deg_pol == 1) return 1;
+    if (!(g & 1)) return 0; /* divisible by x */
+    if (x_pow_2k_mod(deg_pol, g) != 0x2) return 0;
+    unsigned int n = deg_pol;
+    for (unsigned int p = 2; p * p <= n; p++) {
+        if (n % p == 0) {
+            if (pgcd_bits(g, x_pow_2k_mod(deg_pol / p, g) ^ 0x2) != 1)
+                return 0;
+            while (n % p == 0) n /= p;
+        }
+    }
+    if (n > 1) { /* remaining prime factor */
+        if (pgcd_bits(g, x_pow_2k_mod(deg_pol / n, g) ^ 0x2) != 1)
+            return 0;
+    }
+    return 1;
 }
