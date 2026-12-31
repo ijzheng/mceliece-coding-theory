@@ -18,8 +18,8 @@ static int attaquer(unsigned int N, unsigned int m, unsigned int t,
     unsigned int *g = bin_vecteur(prim, t + 1);
     unsigned int *loc = liste_loca(N, m);
     unsigned int **Gp = G_pk(loc, g, N, m, t);
-    unsigned int message = 12345 % (1u << (k < 31 ? k : 31));
-    unsigned int *message_v = bin_vecteur(message, k);
+    unsigned int *message_v = malloc(sizeof(unsigned int) * k);
+    for (unsigned int i = 0; i < k; i++) message_v[i] = rand() & 1;
     unsigned int *e = erreur((int)N, (int)t);
     unsigned int *y = chiffrement(e, Gp, message_v, (int)N, (int)k);
 

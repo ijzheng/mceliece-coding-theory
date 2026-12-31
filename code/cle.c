@@ -30,7 +30,7 @@ unsigned int**H_prime(unsigned int * l, unsigned int t,unsigned int N,unsigned i
 unsigned int *bin_vecteur(int x, unsigned int n){
     unsigned int * vecteur = (unsigned int*)malloc(sizeof(unsigned int)*n);
     for (unsigned int i= 1;i<n+1;i++){
-        vecteur[n-i]=(unsigned)(x&(0x1<<(n-i)))>>(n-i);
+        vecteur[n-i]=((n-i)<31) ? (unsigned)((x>>(n-i))&0x1) : 0; /* avoid overshift for n>=31 */
     }
     return vecteur;
 
