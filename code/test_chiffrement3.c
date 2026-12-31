@@ -63,15 +63,13 @@ int main(){
     
     //affiche_mnc(G_p,k,N);
     //Génerer un message de longueur k et de poids hamming t et une erreur
-    int intervalle = pow(2,k);
-    unsigned int message = alea_below((unsigned)intervalle);
-    
-    unsigned int * message_v = bin_vecteur(message,k);
+    unsigned int * message_v = malloc(sizeof(unsigned int) * k);
+    for (unsigned int i = 0; i < k; i++) message_v[i] = alea_below(2);
 
     unsigned int num_M[NUM_M] = {0};
     int num_bits = k;
 
-    for (int i = num_bits-1; i >0; i--) {
+    for (int i = num_bits-1; i >=0; i--) {
         int bit_index = num_bits - i - 1;
         int uint_index = bit_index / BITS_PER_UINT;
         int bit_offset = bit_index % BITS_PER_UINT;
@@ -87,19 +85,20 @@ int main(){
     unsigned int num_E[NUM_UINTS] = {0};
     int num_bits_e = N;
 
-    for (int i = num_bits_e-1; i >0; i--) {
+    for (int i = num_bits_e-1; i >=0; i--) {
         int bit_index = num_bits_e - i - 1;
         int uint_index = bit_index / BITS_PER_UINT;
         int bit_offset = bit_index % BITS_PER_UINT;
         num_E[uint_index] |= e[i] << bit_offset;
     }
 
-    printf("L'erreur est stockée dans 13 unsigned int: %u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",num_E[0],num_E[1],num_E[2],num_E[3],num_E[4],num_E[5],num_E[6],num_E[7],num_E[8],num_E[9],num_E[10],num_E[11],num_E[12]);
+    printf("L'erreur est stockée dans %d unsigned int: ", NUM_UINTS);
+    for (int i = 0; i < NUM_UINTS; i++) printf("%u%s", num_E[i], i + 1 < NUM_UINTS ? "," : "\n");
     
     unsigned int num_C[NUM_UINTS] = {0};
     int num_bits_c = N;
 
-    for (int i = num_bits_c-1; i >0; i--) {
+    for (int i = num_bits_c-1; i >=0; i--) {
         int bit_index = num_bits_c - i - 1;
         int uint_index = bit_index / BITS_PER_UINT;
         int bit_offset = bit_index % BITS_PER_UINT;
@@ -107,7 +106,8 @@ int main(){
     }
 
 
-    printf("Le chiffré est stockée dans 13 unsigned int: %u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",num_C[0],num_C[1],num_C[2],num_C[3],num_C[4],num_C[5],num_C[6],num_C[7],num_C[8],num_C[9],num_C[10],num_C[11],num_C[12]);
+    printf("Le chiffré est stocké dans %d unsigned int: ", NUM_UINTS);
+    for (int i = 0; i < NUM_UINTS; i++) printf("%u%s", num_C[i], i + 1 < NUM_UINTS ? "," : "\n");
     clock_t end1 = clock(); 
     double time_taken1 = ((double) (end1 - start1)) / CLOCKS_PER_SEC;
     printf("L'opération de chiffrement prends: %f seconds\n", time_taken1);

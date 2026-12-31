@@ -62,10 +62,11 @@ int main(){
     //affiche_mnc(G_p,k,N);
     //Génerer un message de longueur k et de poids hamming t et une erreur
     //k=10
-    int intervalle = pow(2,k);
-    unsigned int message = alea_below((unsigned)intervalle);
-    printf("Le message: %d\n",message);
-    unsigned int * message_v = bin_vecteur(message,k);
+    unsigned int * message_v = malloc(sizeof(unsigned int) * k);
+    for (unsigned int i = 0; i < k; i++) message_v[i] = alea_below(2);
+    printf("Le message (%u bits): ", k);
+    for (unsigned int i = 0; i < k; i++) printf("%u", message_v[i]);
+    printf("\n");
     //affiche_v(message_v,k);
     unsigned int * e = erreur(N,t);
     unsigned int * chiffre = chiffrement(e,G_p,message_v,N,k);
@@ -77,7 +78,7 @@ int main(){
 
     int num_bits = N;
 
-    for (int i = num_bits-1; i >0; i--) {
+    for (int i = num_bits-1; i >=0; i--) {
         int bit_index = num_bits - i - 1;
         int uint_index = bit_index / BITS_PER_UINT;
         int bit_offset = bit_index % BITS_PER_UINT;
