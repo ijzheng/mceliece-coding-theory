@@ -41,7 +41,7 @@ static int attaquer(unsigned int N, unsigned int m, unsigned int t,
     mpz_init(e_rec);
     long iterations = 0;
     clock_t t0 = clock();
-    int ok = stern_attaque(e_rec, H, r, (int)N, (int)t, 2, l, 100000, &iterations);
+    int ok = stern_attaque_opt(e_rec, H, r, (int)N, (int)t, 0, 0, 100000, &iterations);
     double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
     int e_ok = ok;
     if (ok)

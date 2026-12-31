@@ -148,6 +148,17 @@ $\binom{k/2}{p}^2 \binom{n-k-l}{t-2p} / \binom{n}{t}$.
 Once $e$ is known, $c = y\oplus e$ and $m$ follows from solving
 $m\widetilde{G}=c$.
 
+Optimizations (`stern_attaque_opt`), following Canteaut–Chabaud (1998) —
+one of the papers Prof. Quisquater sent the group on 2022-12-08,
+alongside Stern's original paper, Canteaut–Sendrier (1998), and
+Bernstein–Lange–Peters (2008): the Gaussian elimination is performed
+once, and each subsequent round swaps a single pivot column with an
+information-set column, updating the transformed matrix in column form
+instead of re-eliminating. The parameters $p\in\{2,3\}$ and $l$ are
+chosen automatically by minimizing the expected work factor. At
+$n=300$ this roughly halves the cost per round (about 1.1 ms vs
+2.1 ms measured).
+
 Note: in the original project, a teammate implemented the five steps
 but obtained no result. By the formula above, a few hundred rounds
 suffice at these small parameters, so the failure was most likely in
