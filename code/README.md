@@ -33,6 +33,9 @@ throughout the code.
 | `chiffrement.c` / `chiffrement.h` | Error vector generation and encryption |
 | `polynome.c` / `polynome.h` | Polynomial operations; Rabin irreducibility test over $\mathbb{F}_2[x]$ (completed 2027-01-01) |
 | `test_irreducibilite.c` | Irreducibility tests: known cases, primitive-polynomial table, exhaustive check to degree 10 |
+| `polynome_gmp.c` / `.h` | Rabin test with GMP (`mpz_t` polynomials, any degree), added 2027-01-01 |
+| `matrice_gmp.c` / `.h` | Binary matrices with GMP bitset rows (`mpz_t` per row), added 2027-01-01 |
+| `test_gmp.c` | GMP tests vs the basic versions, large-degree and large-matrix cases (needs `-lgmp`) |
 | `dechiffrement.c` / `dechiffrement.h` | Partial decryption helper (permutation matrix inverse) |
 | `test_chiffrement.c` | Encryption test, parameters $(n, m, t) = (50, 6, 8)$ |
 | `test_chiffrement1.c` | Encryption test, parameters $(n, m, t) = (150, 8, 10)$ |
@@ -43,6 +46,8 @@ throughout the code.
 make
 ./test_chiffrement
 ./test_chiffrement1
+make test_gmp   # optional, needs libgmp-dev
+./test_gmp
 ```
 
 Each test generates a key pair, encrypts a random message and prints the

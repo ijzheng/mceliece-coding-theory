@@ -77,7 +77,7 @@ unsigned int * Carre_pol(unsigned int *p, int deg_p,int q){
 
 
 ///////////L'algo d'euclide entendu pour trouver l'inverse d'un élément dans F_q///////
-unsigned int inverse_element(unsigned int x){
+unsigned int inverse_element_pol(unsigned int x){ /* renamed: goppa.c has its own inverse_element */
     (void)x;
     return 0; /* not implemented */
 }

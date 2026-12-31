@@ -76,6 +76,7 @@ unsigned int **produit_matrice_matrice(unsigned int **m1,unsigned int **m2,int N
             colonne[j]=m2[j][i];
         }
         resultat[i]=produit_matrice_vecteur(m1,colonne,N);
+        free(colonne);
     }
 //transposée
     unsigned int k;
@@ -146,10 +147,10 @@ unsigned int **produit_mat_noncarree(unsigned int **m1,unsigned int **m2,int a, 
     unsigned int **resultat = (unsigned int**)malloc(sizeof(unsigned int*)*a);
     //le résultat est une matrice a*c
     for (int i=0;i<a;i++){
-        resultat[i]= (unsigned int*)malloc(sizeof(unsigned int)*c);
-        for (int j=0;j<c;j++){           
+        resultat[i]= (unsigned int*)calloc(c,sizeof(unsigned int));
+        for (int j=0;j<c;j++){
             for (int k=0;k<b;k++){
-                resultat[i][j]=(resultat[i][j])^(m1[i][k]&m2[k][j]);
+                resultat[i][j]=(resultat[i][j])^((m1[i][k]&1)&(m2[k][j]&1));
             }
         }
     }
