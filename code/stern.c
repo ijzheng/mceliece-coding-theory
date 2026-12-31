@@ -1,10 +1,11 @@
+#include "alea.h"
 #include <stdlib.h>
 #include <string.h>
 #include "stern.h"
 
 static void shuffle(int *a, int n){
     for (int i = n - 1; i > 0; i--) {
-        int j = rand() % (i + 1);
+        int j = (int)alea_below((unsigned)(i + 1));
         int tmp = a[i]; a[i] = a[j]; a[j] = tmp;
     }
 }
@@ -103,7 +104,7 @@ int stern_attaque(mpz_t e, const mpz_t *H, int r, int n, int t,
         }
         int nx = 0, ny = 0;
         for (int j = 0; j < n; j++) if (!is_pivot[j]) {
-            if (rand() & 1) X[nx++] = j; else Y[ny++] = j;
+            if (alea_below(2)) X[nx++] = j; else Y[ny++] = j;
         }
         for (int i = 0; i < r; i++) J[i] = i;
         shuffle(J, r);
@@ -233,9 +234,9 @@ int stern_attaque_opt(mpz_t e, const mpz_t *H, int r, int n, int t,
             /* Canteaut-Chabaud: swap one pivot column with one
                information column instead of re-eliminating. */
             for (int tries = 0; tries < 100; tries++) {
-                int i = rand() % r;
+                int i = (int)alea_below((unsigned)r);
                 int j;
-                do { j = rand() % n; } while (is_pivot[j]);
+                do { j = (int)alea_below((unsigned)n); } while (is_pivot[j]);
                 if (!mpz_tstbit(cols[j], (unsigned long)i)) continue;
                 /* pivot on (i, j) in column form: every other column
                    with bit i set xors with cols[j]; cols[j] becomes e_i */
@@ -254,7 +255,7 @@ int stern_attaque_opt(mpz_t e, const mpz_t *H, int r, int n, int t,
         }
         int nx = 0, ny = 0;
         for (int j = 0; j < n; j++) if (!is_pivot[j]) {
-            if (rand() & 1) X[nx++] = j; else Y[ny++] = j;
+            if (alea_below(2)) X[nx++] = j; else Y[ny++] = j;
         }
         for (int i = 0; i < r; i++) J[i] = i;
         shuffle(J, r);

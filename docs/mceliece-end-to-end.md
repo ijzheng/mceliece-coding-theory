@@ -64,12 +64,13 @@ a general linear code (NP-complete), while the legitimate receiver
 corrects errors efficiently using the Goppa structure.
 
 > Historical note: the original `H_prime` wrote the parity-check entries
-> as $l_i^j \cdot g(l_i)$ instead of $l_i^j/g(l_i)$, and in
-> `valeur_pol` a zero coefficient effectively acts as 1. The original
-> $\widetilde{G}$ therefore generates an ordinary linear code —
-> encryption and the attack still work, but there is no Goppa structure
-> for Patterson decryption. `patterson.c` implements the construction
-> correctly and independently.
+> as $l_i^j \cdot g(l_i)$ instead of $l_i^j/g(l_i)$, truncated each
+> entry to $m-1$ bits, and in `valeur_pol` a zero coefficient
+> effectively acted as 1, so the original $\widetilde{G}$ generated an
+> ordinary linear code with no Goppa structure for Patterson
+> decryption. All three were fixed on 2027-01-01: `H_prime` now
+> divides, the binary expansion uses the full $mt$ rows, and zero
+> coefficients are handled correctly.
 
 ## 2. Encryption
 
@@ -209,7 +210,8 @@ several hundred kilobytes.
 | `patterson.c/.h` | Correct Goppa construction + Patterson decoding (added 2027) |
 | `test_*.c` | Tests for each part, see the Makefile |
 
-Known limitations: randomness is still `srand(time(NULL))` + `rand()`
-(not cryptographically secure); Stern's $p$ is implemented for $p=2$
-only; the basic matrices store one bit per `unsigned int`, so use the
-GMP versions at larger parameters.
+Randomness comes from `alea.c` (`getrandom(2)` / `/dev/urandom`,
+rejection sampling), replacing the original `srand(time(NULL))` +
+`rand()`. Known limitations: the basic Stern enumeration supports
+$p=2$ (the optimized version $p=2,3$); the basic matrices store one
+bit per `unsigned int`, so use the GMP versions at larger parameters.

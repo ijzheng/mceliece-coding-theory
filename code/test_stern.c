@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include "matrice.h"
 #include "cle.h"
 #include "goppa.h"
@@ -14,12 +15,12 @@
 
 static int attaquer(unsigned int N, unsigned int m, unsigned int t,
                     unsigned int prim, int l){
-    unsigned int dim = (m - 1) * t, k = N - dim;
+    unsigned int dim = m * t, k = N - dim;
     unsigned int *g = bin_vecteur(prim, t + 1);
     unsigned int *loc = liste_loca(N, m);
     unsigned int **Gp = G_pk(loc, g, N, m, t);
     unsigned int *message_v = malloc(sizeof(unsigned int) * k);
-    for (unsigned int i = 0; i < k; i++) message_v[i] = rand() & 1;
+    for (unsigned int i = 0; i < k; i++) message_v[i] = alea_below(2);
     unsigned int *e = erreur((int)N, (int)t);
     unsigned int *y = chiffrement(e, Gp, message_v, (int)N, (int)k);
 
@@ -96,9 +97,8 @@ static int attaquer(unsigned int N, unsigned int m, unsigned int t,
 }
 
 int main(void){
-    srand(20270101);
     int ok = 1;
-    ok &= attaquer(50, 6, 8, 0x163, 10);
+    ok &= attaquer(50, 6, 5, 0x25, 10);
     ok &= attaquer(150, 8, 10, 0x409, 12);
     ok &= attaquer(300, 10, 20, 0x100009, 12);
     printf(ok ? "RESULTAT: tout passe\n" : "RESULTAT: ECHEC\n");

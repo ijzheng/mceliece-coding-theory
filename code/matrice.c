@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include "matrice.h"
 
 //Ce fichier contient les opérations pour manipuler les matrices binaires carrées et non carrées
@@ -8,21 +9,19 @@
 ///////matrice carrée/////////
 // gérer un vecteur aléa
 unsigned int *vecteur(int N){
-    srand((unsigned)time(NULL));
     unsigned int *v = (unsigned int*)malloc(sizeof(unsigned int)*N);
     for (int i=0;i<N;i++){
-        v[i]=rand()&0x1;
+        v[i]=alea_below(2);
     }
     return v;
 }
 // gérer matrice aléa
 unsigned int **matrice(int N){
-    srand((unsigned)time(NULL));
     unsigned int **m = (unsigned int**)malloc(sizeof(unsigned int*)*N);
     for (int i=0;i<N;i++){
         m[i]= (unsigned int*)malloc(sizeof(unsigned int)*N);
         for (int j=0;j<N;j++){
-            m[i][j]=rand()&0x1;
+            m[i][j]=alea_below(2);
         }
     }
     return m;
@@ -102,7 +101,7 @@ unsigned int **mnc(int a,int b){
     for (int i=0;i<a;i++){
         m[i]= (unsigned int*)malloc(sizeof(unsigned int)*b);
         for (int j=0;j<b;j++){
-            m[i][j]=rand()&0x1;
+            m[i][j]=alea_below(2);
         }
     }
     return m;

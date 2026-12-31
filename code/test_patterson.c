@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "alea.h"
 #include <string.h>
 #include "matrice.h"
 #include "cle.h"
@@ -15,7 +16,7 @@
 
 static void shuffle_int(int *a, int n){
     for (int i = n - 1; i > 0; i--) {
-        int j = rand() % (i + 1), tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        int j = (int)alea_below((unsigned)(i + 1)), tmp = a[i]; a[i] = a[j]; a[j] = tmp;
     }
 }
 /* solve x * A = b for x (A: k x n bits, b: n bits), returns 1 on success */
@@ -91,7 +92,7 @@ static int round_trip(int m, int t, int n, unsigned int g_bits){
     unsigned int **Gpk = produit_mat_noncarree(SG, P, k, n, n);
 
     unsigned int *message = malloc(sizeof(unsigned int) * (size_t)k);
-    for (int i = 0; i < k; i++) message[i] = rand() & 1;
+    for (int i = 0; i < k; i++) message[i] = alea_below(2);
     unsigned int *e = erreur(n, t);
     unsigned int *y = chiffrement(e, Gpk, message, n, k);
 
@@ -131,7 +132,6 @@ static int round_trip(int m, int t, int n, unsigned int g_bits){
 }
 
 int main(void){
-    srand(20270101);
     int ok = 1;
     ok &= round_trip(6, 5, 50, 0x25);    /* g = x^5+x^2+1 */
     ok &= round_trip(8, 9, 150, 0x211);  /* primitive degree 9 */

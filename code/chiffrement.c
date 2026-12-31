@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include "matrice.h"
 #include "cle.h"
 
@@ -23,11 +24,10 @@ unsigned int* erreur(int N,int t){
     for (i=0;i<N;i++){
         a[i]=i;
     }
-    srand((unsigned)(time(NULL)));
     while(n--)
     {
-        i=rand()%N;
-        j=rand()%N;
+        i=alea_below(N);
+        j=alea_below(N);
         tmp=a[i];
         a[i]=a[j];
         a[j]=tmp;

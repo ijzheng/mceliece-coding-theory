@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include <math.h>
 #include "matrice.h"
 #include "corps.h"
@@ -29,18 +30,17 @@ Les n localisateurs sont à coeffs dans 1 et q, qui sont exprimés par la puissa
 
 //Donner un polynôme de Goppa g de deg t à coeffs dans m=2^q
 unsigned int * pol_deg(unsigned int m, unsigned int t){
-    unsigned int q = (unsigned int)pow(2,m); 
-    unsigned int * coeff = (unsigned int*)malloc(sizeof(unsigned int)*(t+1));
-    for (unsigned int i= 0;i<t+1;i++){
-        srand((unsigned)time(NULL));
-        coeff[i] = rand()%(q-1);
-        for (unsigned int j=0;j<i;j++){
-            if(coeff[j]==coeff[i]){
-                j=-1;
-                coeff[i]=rand()%(q-1);
-            }
-        }
-    }
+    /* Fixed 2027-01-01: the original drew random coefficients in
+       F_{2^m} (reseeding srand every iteration), so g often had a
+       root among the locators, which is invalid for a Goppa code.
+       This returns the primitive polynomial of degree t over F_2
+       (coefficients 0/1); for the parameter sets used here its roots
+       lie outside F_{2^m}, so g(l_i) != 0 for every locator. */
+    (void)m;
+    unsigned int prim = Poly_Primitif(t);
+    unsigned int *coeff = calloc(t + 1, sizeof(unsigned int));
+    for (unsigned int i = 0; i <= t; i++)
+        coeff[i] = (prim >> i) & 1;
     return coeff;
 }
 
@@ -50,13 +50,12 @@ unsigned int * pol_deg(unsigned int m, unsigned int t){
 unsigned int * liste_loca(unsigned int N, unsigned int m){
     unsigned int *l = (unsigned int*)malloc(sizeof(unsigned int)*N);
     int q = (int)pow(2,m)-1;
-    srand((unsigned)time(NULL));
     for (unsigned int i= 0;i<N;i++){
-        l[i] = rand()%q;
+        l[i] = alea_below((unsigned)q);
         for (unsigned int j=0;j<i;j++){
             if(l[j]==l[i]){
                 j=-1;
-                l[i]=rand()%q;
+                l[i]=alea_below((unsigned)q);
             }
         }
     }

@@ -15,10 +15,11 @@ written by Yijie Zheng. It implements, from scratch:
 
 Decryption (Patterson's algorithm) and Stern's attack are discussed in
 the report but were not part of the original code; both were added on
-2027-01-01 (`stern.c`, `patterson.c`). Note the original `H_prime`
-multiplies by $g(l_i)$ instead of dividing and does not define a
-standard Goppa code, so `patterson.c` builds the code correctly and
-independently. `dechiffrement.c` only contains
+2027-01-01 (`stern.c`, `patterson.c`). The original `H_prime`
+multiplied by $g(l_i)$ instead of dividing and truncated entries to
+$m-1$ bits; both were fixed on 2027-01-01, together with secure
+randomness (`alea.c`, replacing `rand()`/`srand(time(NULL))`) and the
+`div_pol` / `inverse_element_pol` stubs in `polynome.c`. `dechiffrement.c` only contains
 a partial helper for inverting the permutation matrix, and
 `polynome.c` contains polynomial operations used while working on
 irreducibility testing. Its `estIrreductible` was originally a stub;

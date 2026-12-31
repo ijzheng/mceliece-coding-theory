@@ -58,19 +58,45 @@ unsigned int * Carre_pol(unsigned int *p, int deg_p,int q){
 
 
 ///////////L'algo d'euclide entendu pour trouver l'inverse d'un élément dans F_q///////
-unsigned int inverse_element_pol(unsigned int x){ /* renamed: goppa.c has its own inverse_element */
-    (void)x;
-    return 0; /* not implemented */
+/* Implemented 2027-01-01: inverse of x modulo the prime q, by the
+   extended Euclidean algorithm; returns 0 if x = 0 mod q. */
+unsigned int inverse_element_pol(unsigned int x, unsigned int q){
+    long long a = (long long)(x % q), mod = (long long)q;
+    long long u = 1, v = 0;
+    while (a > 1) {
+        long long quot = mod / a;
+        long long tmp = mod - quot * a; mod = a; a = tmp;
+        tmp = v - quot * u; v = u; u = tmp;
+    }
+    if (a != 1) return 0;
+    if (u < 0) u += (long long)q;
+    return (unsigned int)u;
 }
 
 
 
 //////////////////division de p1 par p2 dans F_q, retourner le reste//////////////////
+/* Implemented 2027-01-01: remainder of p1 divided by p2 in F_q[x]
+   (q prime), coefficients constant-first; returns an array of
+   d2 coefficients (degree < d2), or NULL if p2 is zero. */
 unsigned int * div_pol(unsigned int *p1, unsigned int *p2, unsigned int d1, unsigned int d2,int q){
-    (void)p1; (void)p2; (void)d1; (void)d2; (void)q;
-    return NULL; /* not implemented: polynomial division in F_q */
+    if (d2 == 0 && p2[0] % (unsigned int)q == 0) return NULL;
+    unsigned int *r = calloc(d1 + 1, sizeof(unsigned int));
+    for (unsigned int i = 0; i <= d1; i++) r[i] = p1[i] % (unsigned int)q;
+    unsigned int inv_lead = inverse_element_pol(p2[d2] % (unsigned int)q, (unsigned int)q);
+    for (int i = (int)d1; i >= (int)d2; i--) {
+        unsigned int coef = (r[i] * inv_lead) % (unsigned int)q;
+        if (coef == 0) continue;
+        for (unsigned int j = 0; j <= d2; j++)
+            r[i - (int)d2 + (int)j] =
+                (r[i - (int)d2 + (int)j] + (unsigned int)q
+                 - coef * (p2[j] % (unsigned int)q) % (unsigned int)q) % (unsigned int)q;
+    }
+    unsigned int *reste = calloc(d2 > 0 ? d2 : 1, sizeof(unsigned int));
+    for (unsigned int i = 0; i < d2; i++) reste[i] = r[i];
+    free(r);
+    return reste;
 }
-
 
 
 

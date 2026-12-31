@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -O2
 LDLIBS = -lm
 
-CORE = corps.c matrice.c goppa.c cle.c chiffrement.c
+CORE = corps.c matrice.c goppa.c cle.c chiffrement.c alea.c
 
 all: test_chiffrement test_chiffrement1 test_chiffrement2 test_chiffrement3 test_irreducibilite
 
@@ -18,7 +18,7 @@ test_chiffrement2: test_chiffrement2.c $(CORE)
 test_chiffrement3: test_chiffrement3.c $(CORE)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-test_irreducibilite: test_irreducibilite.c polynome.c corps.c
+test_irreducibilite: test_irreducibilite.c polynome.c corps.c alea.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 # Optional GMP versions (need libgmp-dev): Rabin test for any degree and

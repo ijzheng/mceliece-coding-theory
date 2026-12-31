@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include <math.h>
 #include <string.h>
 #include "corps.h"
@@ -23,7 +24,6 @@
 
 int main(){
      printf("On effectue le chiffrement de McEliece avec les données n =%d,m=%d,t=%d.\n",N,m,t);
-    srand((unsigned)time(NULL));
     clock_t start = clock();
     unsigned int Taille_corps;
     unsigned int P;
@@ -47,7 +47,7 @@ int main(){
     unsigned int *l=liste_loca(N,m);
     //affiche_v(l,N);  
     //matrice génératrice G
-    unsigned int dim = (m-1)*t;
+    unsigned int dim = m*t;
     unsigned int k=N-dim;
     //unsigned int ** G=HtoG(l,g,N,m,t);
     //affiche_mnc(G,k,N); 
@@ -64,7 +64,7 @@ int main(){
     //affiche_mnc(G_p,k,N);
     //Génerer un message de longueur k et de poids hamming t et une erreur
     int intervalle = pow(2,k);
-    unsigned int message = rand()%intervalle;
+    unsigned int message = alea_below((unsigned)intervalle);
     
     unsigned int * message_v = bin_vecteur(message,k);
 

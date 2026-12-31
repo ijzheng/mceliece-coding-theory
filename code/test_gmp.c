@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include "polynome.h"
 #include "polynome_gmp.h"
 #include "matrice.h"
@@ -20,7 +21,6 @@ static void rapport(const char *nom, int ok){
 }
 
 int main(void){
-    srand(20270101);
 
     /* 1. Rabin GMP vs basic, exhaustive to degree 10 */
     int mismatch = 0;
@@ -59,8 +59,8 @@ int main(void){
     /* 3. Matrix product GMP vs basic on random matrices */
     int a = 37, b = 53, c = 41;
     unsigned int **A = mnc(a, b), **B = mnc(b, c);
-    for (int i = 0; i < a; i++) for (int j = 0; j < b; j++) A[i][j] = rand() & 1;
-    for (int i = 0; i < b; i++) for (int j = 0; j < c; j++) B[i][j] = rand() & 1;
+    for (int i = 0; i < a; i++) for (int j = 0; j < b; j++) A[i][j] = alea_below(2);
+    for (int i = 0; i < b; i++) for (int j = 0; j < c; j++) B[i][j] = alea_below(2);
     unsigned int **Rref = produit_mat_noncarree(A, B, a, b, c);
     matrice_gmp Ag, Bg, Rg;
     matrice_gmp_depuis(&Ag, A, a, b);
@@ -75,7 +75,7 @@ int main(void){
     liberer_matrice(A, a); liberer_matrice(B, b); liberer_matrice(Rref, a);
 
     /* 4. Encryption with GMP rows vs basic chiffrement, (n,m,t)=(50,6,8) */
-    unsigned int N = 50, m = 6, t = 8, dim = (m-1)*t, k = N - dim;
+    unsigned int N = 50, m = 6, t = 8, dim = m*t, k = N - dim;
     unsigned int *g = bin_vecteur(0x163, t+1); /* primitive deg 8 placeholder coeffs */
     unsigned int *l = liste_loca(N, m);
     unsigned int **Gp = G_pk(l, g, N, m, t);

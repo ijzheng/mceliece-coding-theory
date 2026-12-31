@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "alea.h"
 #include <math.h>
 #include "matrice.h"
 #include "corps.h"
@@ -21,7 +22,8 @@ unsigned int**H_prime(unsigned int * l, unsigned int t,unsigned int N,unsigned i
         for (unsigned int j=0;j<N;j++){
             unsigned int p=puissance_element(l[j],i,m);
             unsigned int g_i= valeur_pol(m,g,t,l[j]);
-            M[i][j]=produit_pol(m,p,g_i);
+            /* fixed 2027-01-01: divide by g(l_j), do not multiply */
+            M[i][j]=produit_pol(m,p,inverse_element(m,g_i));
         }
     }
     return M;
@@ -43,7 +45,7 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
     //l'écriture binaire de cette valeur
     // et on obtient la transposée de H' pour faire le pivot de Gauss 
     unsigned int**Hprime=H_prime(l,t,N,m,g);
-    unsigned int dim=(m-1)*t;
+    unsigned int dim=m*t;
     unsigned int **H_prime_transposee =(unsigned int**)malloc(sizeof(unsigned int*)*N); // N lignes 
     for (unsigned int i=0;i<N;i++){
         H_prime_transposee[i]=(unsigned int*)malloc(sizeof(unsigned int)*t); //t colonnes
@@ -56,9 +58,9 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
     for (unsigned int i=0;i<N;i++){
         HT[i]=(unsigned int*)malloc(sizeof(unsigned int)*dim);
         for (unsigned int j=0;j<t;j++){
-            unsigned int * vecteur = bin_vecteur(H_prime_transposee[i][j],m-1);
-            for (unsigned int k=0;k<m-1;k++){
-                HT[i][j*(m-1)+k]=vecteur[k];
+            unsigned int * vecteur = bin_vecteur(H_prime_transposee[i][j],m);
+            for (unsigned int k=0;k<m;k++){
+                HT[i][j*m+k]=vecteur[k];
             }
             free(vecteur);
         }
@@ -77,7 +79,7 @@ unsigned int ** H_prime_to_H(unsigned int *l,unsigned int *g,unsigned int t,unsi
     return H;
 }
 //Pivot de Gauss pour retrouver la matrice génératrice
-//H est une matrice de la taille dim*N, dim = (m-1)*t
+//H est une matrice de la taille dim*N, dim = m*t
 //L'idée est de transformer la partie droite de la matrice à une matrice id de taille dim*dim
 
 unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned int m, unsigned int t){
@@ -89,7 +91,7 @@ unsigned int ** HtoG(unsigned int *l,unsigned int *g, unsigned int N,unsigned in
        of ker H by reduced row echelon form. If H has rank < dim, the
        remaining rows of G are zero. */
     unsigned int **H = H_prime_to_H(l,g,t,N,m);
-    unsigned int dim = (m-1)*t;
+    unsigned int dim = m*t;
     unsigned int k = N - dim;
     int *pivot_col = malloc(sizeof(int) * dim);
     int *is_pivot = calloc(N, sizeof(int));
@@ -132,11 +134,10 @@ unsigned int **matrice_permutation(unsigned int N){
         a[i]=i;
     }
     int n=N;
-    srand((unsigned)(time(NULL)));
     while(n--)
     {
-        i=rand()%N;
-        j=rand()%N;
+        i=alea_below(N);
+        j=alea_below(N);
         tmp=a[i];
         a[i]=a[j];
         a[j]=tmp;
@@ -168,13 +169,13 @@ unsigned int **matrice_permutation(unsigned int N){
 //L'idée est de gérer une matrice de permutation puis xor ses lignes 'aléatoirement'
 unsigned int **matrice_alea_inv(unsigned int N){
     unsigned int **S = matrice_permutation(N);
-    int nbre_operation=(unsigned int)(rand()%20);//on choisi un nbre aléatoire entre 100, c'est le nbre d'opérations
+    int nbre_operation=(unsigned int)(alea_below(20));//on choisi un nbre aléatoire entre 100, c'est le nbre d'opérations
     unsigned int i,j,t1;
     int k=0;
     while (k<nbre_operation){
         for (i=0;i<N;i++){
             for (j=i+1;j<N;j++){
-                if (rand()&0x1){ 
+                if (alea_below(2)){ 
                     //1/2 de possibilité de xor la i-ème ligne avec la j-ème ligne
                     unsigned int *temv=xor_vecteur(S[i],S[j],N);
                     free(S[j]);
@@ -184,7 +185,7 @@ unsigned int **matrice_alea_inv(unsigned int N){
         }
         //échanger la première ligne de S avec une ligne aléatoire et recommencer
         unsigned int *temv;
-        t1=rand()%N;
+        t1=alea_below(N);
         temv=S[t1];
         S[t1]=S[0];
         S[0]=temv;
@@ -193,11 +194,11 @@ unsigned int **matrice_alea_inv(unsigned int N){
     return S;
 }
 //Produire la clé publique: G_pk=SGP. S est la matrice binaire inversible de taille k*k. Ici on met k = N-dim
-//et dim = (m-1)*t, G est la matrice génératrice de taille k*N, P est la matrice de permutation de taille N*N
+//et dim = m*t, G est la matrice génératrice de taille k*N, P est la matrice de permutation de taille N*N
 //S et P peut être donné par les paramètres N et k
 //La matrice génératrice ne dépend que de polynome de Goppa et les localisateurs.
 unsigned int **G_pk(unsigned int *l,unsigned int *g,unsigned int N, unsigned int m,unsigned int t){
-    unsigned int dim = (m-1)*t;
+    unsigned int dim = m*t;
     unsigned int k=N-dim;
     unsigned int **P=matrice_permutation(N);
     unsigned int **S = matrice_alea_inv(k);
