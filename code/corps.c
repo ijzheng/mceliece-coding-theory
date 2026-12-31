@@ -82,7 +82,7 @@ unsigned int add_pb(unsigned int a ,unsigned int b)
 unsigned int mul_pb(unsigned int a, unsigned int b){
     /* fixed 2027-01-01: the original loop excluded the top bit of b */
     if (deg_pol(a) + deg_pol(b) > 31){
-        printf("le produit des deux polynomes ne rentrent pas dans un registre de 32 bits\n");
+        printf("the product of the two polynomials does not fit in a 32-bit register\n");
         exit (0);
     }
     unsigned int temp = 0;
@@ -102,7 +102,7 @@ tous sur la meme ligne. Un message d’erreur si celui−ci est vide */
     int i;
     //int elem;
     if (t==NULL){
-        fprintf(stderr ,"tableau vide\n");
+        fprintf(stderr ,"empty array\n");
     }
     else
     {

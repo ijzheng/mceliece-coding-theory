@@ -16,7 +16,7 @@
 
 static int failures = 0;
 static void rapport(const char *nom, int ok){
-    printf("%-55s %s\n", nom, ok ? "OK" : "ECHEC");
+    printf("%-55s %s\n", nom, ok ? "OK" : "FAILURE");
     if (!ok) failures++;
 }
 
@@ -33,14 +33,14 @@ int main(void){
             mismatch++;
         mpz_clear(gz);
     }
-    rapport("Rabin GMP = Rabin de base, deg <= 10 exhaustif", mismatch == 0);
+    rapport("Rabin GMP = basic Rabin, exhaustive deg <= 10", mismatch == 0);
 
     /* 2. Large degrees: primitive trinomials and a square */
     struct { long deg; long mid; int expected; const char *nom; } cas[] = {
-        {127, 1, 1, "x^127+x+1 irreductible"},
-        {521, 32, 1, "x^521+x^32+1 irreductible"},
-        {254, 2, 0, "x^254+x^2+1 = (x^127+x+1)^2 reductible"},
-        {1024, 0, 0, "x^1024+1 reductible"},
+        {127, 1, 1, "x^127+x+1 irreducible"},
+        {521, 32, 1, "x^521+x^32+1 irreducible"},
+        {254, 2, 0, "x^254+x^2+1 = (x^127+x+1)^2 reducible"},
+        {1024, 0, 0, "x^1024+1 reducible"},
     };
     for (unsigned i = 0; i < sizeof cas / sizeof cas[0]; i++) {
         mpz_t g; mpz_init(g);
@@ -70,7 +70,7 @@ int main(void){
     int same = 1;
     for (int i = 0; i < a; i++) for (int j = 0; j < c; j++)
         if (matrice_gmp_get(&Rg, i, j) != (int)Rref[i][j]) same = 0;
-    rapport("produit de matrices GMP = produit de base (37x53x41)", same);
+    rapport("GMP matrix product = basic product (37x53x41)", same);
     matrice_gmp_clear(&Ag); matrice_gmp_clear(&Bg); matrice_gmp_clear(&Rg);
     liberer_matrice(A, a); liberer_matrice(B, b); liberer_matrice(Rref, a);
 
@@ -95,7 +95,7 @@ int main(void){
         int bit = matrice_gmp_get(&prod, 0, (int)j) ^ (int)e[j];
         if (bit != (int)chiffre[j]) same = 0;
     }
-    rapport("chiffrement GMP = chiffrement de base (50,6,8)", same);
+    rapport("GMP encryption = basic encryption (50,6,8)", same);
     matrice_gmp_clear(&Gpg); matrice_gmp_clear(&msg); matrice_gmp_clear(&prod);
     free(chiffre); free(e); free(message_v);
     liberer_matrice(Gp, (int)k); free(l); free(g);
@@ -112,11 +112,11 @@ int main(void){
     produit_mat_gmp(&Z, &X, &Y);
     double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
     char buf[96];
-    snprintf(buf, sizeof buf, "produit 136x400 * 400x400 en bitsets GMP (%.4f s)", dt);
+    snprintf(buf, sizeof buf, "136x400 * 400x400 product in GMP bitsets (%.4f s)", dt);
     rapport(buf, 1);
     gmp_randclear(rs);
     matrice_gmp_clear(&X); matrice_gmp_clear(&Y); matrice_gmp_clear(&Z);
 
-    printf(failures ? "RESULTAT: %d ECHEC(S)\n" : "RESULTAT: tout passe\n", failures);
+    printf(failures ? "RESULT: %d FAILURE(S)\n" : "RESULT: all pass\n", failures);
     return failures != 0;
 }

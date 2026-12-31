@@ -12,8 +12,8 @@ static void check(const char *name, unsigned int bits, int deg, int expected){
     unsigned int L[32] = {0};
     for (int i = 0; i <= deg; i++) L[i] = (bits >> i) & 1;
     int got = estIrreductible(L, (unsigned int)deg);
-    printf("%-28s deg=%2d  irreductible=%d  attendu=%d  %s\n",
-           name, deg, got, expected, got == expected ? "OK" : "ECHEC");
+    printf("%-28s deg=%2d  irreducible=%d  expected=%d  %s\n",
+           name, deg, got, expected, got == expected ? "OK" : "FAILURE");
     if (got != expected) failures++;
 }
 
@@ -25,7 +25,7 @@ static unsigned int mod_ref(unsigned int a, unsigned int g){
     while (deg_bits(a) >= dg) a ^= g << (deg_bits(a) - dg);
     return a;
 }
-static int irreductible_ref(unsigned int g){
+static int irreducible_ref(unsigned int g){
     int n = deg_bits(g);
     if (n < 1) return 0;
     for (unsigned int d = 2; deg_bits(d) <= n/2; d++)
@@ -45,11 +45,11 @@ int main(void){
     check("x^4+x^2+1=(x^2+x+1)^2", 0x15, 4, 0);
     check("x^4+1",          0x11, 4, 0);
     check("x^6+x^3+1 (Phi_9)", 0x49, 6, 1); /* ord_9(2)=6, irreducible */
-    check("x^3+x (divisible par x)", 0xa, 3, 0);
+    check("x^3+x (divisible by x)", 0xa, 3, 0);
     /* Every primitive polynomial in corps.c's table must test irreducible */
     for (unsigned int n = 2; n <= 30; n++) {
         char name[32];
-        snprintf(name, sizeof name, "primitif deg %u", n);
+        snprintf(name, sizeof name, "primitive deg %u", n);
         check(name, Poly_Primitif(n), (int)n, 1);
     }
     /* Exhaustive cross-check against trial division, degrees 1..10 */
@@ -59,13 +59,13 @@ int main(void){
         unsigned int L[32] = {0};
         for (int i = 0; i <= n; i++) L[i] = (g >> i) & 1;
         total++;
-        if (estIrreductible(L, (unsigned int)n) != irreductible_ref(g))
+        if (estIrreductible(L, (unsigned int)n) != irreducible_ref(g))
             mismatch++;
     }
-    printf("verification exhaustive deg<=10: %d polynomes, %d desaccords\n",
+    printf("exhaustive check deg<=10: %d polynomials, %d disagreements\n",
            total, mismatch);
     if (mismatch) failures += mismatch;
-    printf(failures ? "RESULTAT: %d ECHEC(S)\n" : "RESULTAT: tout passe\n",
+    printf(failures ? "RESULT: %d FAILURE(S)\n" : "RESULT: all pass\n",
            failures);
     return failures != 0;
 }

@@ -80,7 +80,7 @@ static int round_trip(int m, int t, int n, unsigned int g_bits){
     }
     mpz_t *Gmpz = malloc(sizeof(mpz_t) * (size_t)n);
     int k = matrice_controle(Gmpz, Hmpz, r, n);
-    if (k < 0) { printf("m=%d t=%d n=%d: H rang deficient\n", m, t, n); return 0; }
+    if (k < 0) { printf("m=%d t=%d n=%d: H rank deficient\n", m, t, n); return 0; }
     unsigned int **G = malloc(sizeof(unsigned int *) * (size_t)k);
     for (int i = 0; i < k; i++) {
         G[i] = calloc((size_t)n, sizeof(unsigned int));
@@ -115,8 +115,8 @@ static int round_trip(int m, int t, int n, unsigned int g_bits){
     ok &= solve_left(m_rec, S, k, k, mS);
     for (int i = 0; i < k; i++) if (m_rec[i] != message[i]) ok = 0;
     double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
-    printf("m=%d t=%d n=%d k=%d : dechiffrement %s (poids erreur %d, %.3f s)\n",
-           m, t, n, k, ok ? "OK" : "ECHEC", w, dt);
+    printf("m=%d t=%d n=%d k=%d : decryption %s (error weight %d, %.3f s)\n",
+           m, t, n, k, ok ? "OK" : "FAILURE", w, dt);
 
     free(message); free(e); free(y); free(y_perm); free(e_rec); free(c);
     free(mS); free(m_rec);
@@ -136,6 +136,6 @@ int main(void){
     ok &= round_trip(6, 5, 50, 0x25);    /* g = x^5+x^2+1 */
     ok &= round_trip(8, 9, 150, 0x211);  /* primitive degree 9 */
     ok &= round_trip(10, 11, 300, 0x805);/* primitive degree 11 */
-    printf(ok ? "RESULTAT: tout passe\n" : "RESULTAT: ECHEC\n");
+    printf(ok ? "RESULT: all pass\n" : "RESULT: FAILURE\n");
     return !ok;
 }

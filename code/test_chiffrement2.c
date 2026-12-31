@@ -23,7 +23,7 @@
 
 
 int main(){
-     printf("On effectue le chiffrement de McEliece avec les données n =%d,m=%d,t=%d.\n",N,m,t);
+     printf("McEliece encryption with parameters n =%d,m=%d,t=%d.\n",N,m,t);
     clock_t start = clock();
     unsigned int Taille_corps;
     unsigned int P;
@@ -36,7 +36,7 @@ int main(){
     ////////////Génération des clés///////////
     //Gérer de code Goppa
     //Pol de Goppa
-    printf("Le polynome de Goppa est \n");
+    printf("The Goppa polynomial is \n");
     unsigned int gb ;
     gb = Poly_Primitif(t);
     unsigned int * g = bin_vecteur(gb,t+1);
@@ -56,7 +56,7 @@ int main(){
     unsigned int **G_p=G_pk(l,g,N,m,t);
     clock_t end = clock(); 
     double time_taken = ((double) (end - start)) / CLOCKS_PER_SEC;
-    printf("L'opération de génération de clés prends: %f seconds\n", time_taken);
+    printf("Key generation takes: %f seconds\n", time_taken);
     /////////////////Chiffrement///////////////////
     clock_t start1 = clock();
     
@@ -75,7 +75,7 @@ int main(){
         int bit_offset = bit_index % BITS_PER_UINT;
         num_M[uint_index] |= message_v[i] << bit_offset;
     }
-    printf("Le message de %d bits est stocké dans 4 unsigned int: %u,%u,%u,%u\n",k,num_M[0],num_M[1],num_M[2],num_M[3]);
+    printf("Message of %d bits stored in 4 unsigned int: %u,%u,%u,%u\n",k,num_M[0],num_M[1],num_M[2],num_M[3]);
 
     //affiche_v(message_v,k);  //80 bits
     unsigned int * e = erreur(N,t); //150 Bits
@@ -92,7 +92,7 @@ int main(){
         num_E[uint_index] |= e[i] << bit_offset;
     }
 
-    printf("L'erreur est stockée dans %d unsigned int: ", NUM_UINTS);
+    printf("Error stored in %d unsigned int: ", NUM_UINTS);
     for (int i = 0; i < NUM_UINTS; i++) printf("%u%s", num_E[i], i + 1 < NUM_UINTS ? "," : "\n");
     
     unsigned int num_C[NUM_UINTS] = {0};
@@ -106,11 +106,11 @@ int main(){
     }
 
 
-    printf("Le chiffré est stocké dans %d unsigned int: ", NUM_UINTS);
+    printf("Ciphertext stored in %d unsigned int: ", NUM_UINTS);
     for (int i = 0; i < NUM_UINTS; i++) printf("%u%s", num_C[i], i + 1 < NUM_UINTS ? "," : "\n");
     clock_t end1 = clock(); 
     double time_taken1 = ((double) (end1 - start1)) / CLOCKS_PER_SEC;
-    printf("L'opération de chiffrement prends: %f seconds\n", time_taken1);
+    printf("Encryption takes: %f seconds\n", time_taken1);
     free(chiffre);
     free(e);
     free(message_v);

@@ -36,7 +36,7 @@ static int attaquer(unsigned int N, unsigned int m, unsigned int t,
         if (y[j] & 1) mpz_setbit(Gaug[k], j);
     mpz_t *H = malloc(sizeof(mpz_t) * N);
     int r = matrice_controle(H, Gaug, (int)k + 1, (int)N);
-    if (r < 0) { printf("(%u,%u,%u): rang deficient\n", N, m, t); return 0; }
+    if (r < 0) { printf("(%u,%u,%u): rank deficient\n", N, m, t); return 0; }
 
     mpz_t e_rec;
     mpz_init(e_rec);
@@ -82,9 +82,9 @@ static int attaquer(unsigned int N, unsigned int m, unsigned int t,
         for (unsigned int j = 0; j < N; j++) mpz_clear(eq[j]);
         free(eq); free(where);
     }
-    printf("n=%u m=%u t=%u k=%u l=%d : erreur %s, message %s, %ld iterations, %.2f s\n",
-           N, m, t, k, l, e_ok ? "recuperee" : "ECHEC",
-           m_ok ? "recupere" : "ECHEC", iterations, dt);
+    printf("n=%u m=%u t=%u k=%u l=%d : error %s, message %s, %ld iterations, %.2f s\n",
+           N, m, t, k, l, e_ok ? "recovered" : "FAILURE",
+           m_ok ? "recovered" : "FAILURE", iterations, dt);
 
     mpz_clear(e_rec);
     for (int i = 0; i < r; i++) mpz_clear(H[i]);
@@ -101,6 +101,6 @@ int main(void){
     ok &= attaquer(50, 6, 5, 0x25, 10);
     ok &= attaquer(150, 8, 10, 0x409, 12);
     ok &= attaquer(300, 10, 20, 0x100009, 12);
-    printf(ok ? "RESULTAT: tout passe\n" : "RESULTAT: ECHEC\n");
+    printf(ok ? "RESULT: all pass\n" : "RESULT: FAILURE\n");
     return !ok;
 }
