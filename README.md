@@ -3,6 +3,7 @@
 Master's project in Applied Algebra at Université Paris-Saclay, presented in February 2023.
 
 **Authors:** Yijie Zheng, Marie Dégot, Belmehdi Sana
+
 **Supervisor:** Michaël Quisquater — course *Algorithmique et programmation C*
 
 ## Abstract
